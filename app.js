@@ -8,16 +8,50 @@ const USERS_REGISTRY_KEY = 'uni_smart_planner_users_v1';
 const THEME_STORAGE_KEY  = 'uni_smart_planner_theme_v1';
 const CLOUD_URL_KEY      = 'uni_smart_planner_cloud_url_v1';
 
-const WEEKDAY_NAMES = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
-const WEEKDAY_SHORT = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const CAL_START_HOUR = 7;
+const CAL_END_HOUR = 23;
+const CAL_START_MIN = CAL_START_HOUR * 60;
+const CAL_END_MIN = CAL_END_HOUR * 60;
+const CAL_PX_PER_HOUR = 60;
+const CAL_PX_PER_MIN = CAL_PX_PER_HOUR / 60;
 
-const RELEVANCE_LABELS = {
-  1: '1 – Sehr gering',
-  2: '2 – Eher gering',
-  3: '3 – Normal',
-  4: '4 – Wichtig',
-  5: '5 – Sehr wichtig'
+/* --- Monochrome SVG Icon Library (Lucide / SF Symbols style) --- */
+
+const SVG_PATHS = {
+  logo: '<rect x="3" y="4" width="18" height="17" rx="3"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 15l2 2 4-4"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="6.34" y1="17.66" x2="4.93" y2="19.07"/><line x1="19.07" y1="4.93" x2="17.66" y2="6.34"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>',
+  plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+  arrowUp: '<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>',
+  arrowDown: '<line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>',
+  chevronLeft: '<polyline points="15 18 9 12 15 6"/>',
+  chevronRight: '<polyline points="9 18 15 12 9 6"/>',
+  pin: '<line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>',
+  unpin: '<line x1="2" y1="2" x2="22" y2="22"/><line x1="12" y1="17" x2="12" y2="22"/><path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h12"/><path d="M15 9.34V6h1a2 2 0 0 0 0-4H7.89"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  undo: '<polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
+  skip: '<circle cx="12" cy="12" r="9"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  coffee: '<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+  arrowRight: '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>'
 };
+
+function icon(name, size = 16, extraClass = '') {
+  const path = SVG_PATHS[name] || '';
+  return `<svg class="ui-icon${extraClass ? ' ' + extraClass : ''}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
 
 let PUBLIC_USERS_FILE = { users: {} };
 let SERVER_USERS_LIST = [];
@@ -25,19 +59,26 @@ let SESSION = loadSession();
 let S = loadStateForCurrentUser();
 
 let UI = {
-  tab: 'plan',               // 'plan' | 'tasks' | 'subjects' | 'tests' | 'schedule' | 'settings'
+  tab: 'plan',               // 'plan' | 'subjects' | 'settings'
   authError: '',
   selectedDayStr: toDateStr(new Date()),
+  viewStartDate: getMondayOfWeek(toDateStr(new Date())),
   progressModalTaskId: null,
-  editModal: null,           // { type: 'task'|'test'|'lecture'|'event'|'subject'|'day'|'buffer'|'break', ... }
+  editModal: null,           // { type: 'task'|'test'|'lecture'|'event'|'subject'|'create-subject'|'day'|'buffer'|'break'|'freeblock'|'create', ... }
   filterSubjectId: 'all',
+  selectedSubjectId: null,
   mobileMenuOpen: false,
-  cockpitCompact: false,
   netlifyAvailable: false,
-  cloudStatusMsg: ''
+  cloudStatusMsg: '',
+  calHasInitialScroll: false,
+  lastRenderedTab: ''
 };
 
 initTheme();
+if (typeof document !== 'undefined' && document.documentElement) {
+  document.documentElement.lang = getLang();
+  document.title = `${t('appTitle')} – ${t('appSubtitle')}`;
+}
 initPublicUsersAndBackend();
 
 function uid() {
@@ -56,13 +97,16 @@ function esc(str) {
 function formatDateNice(dateStr) {
   if (!dateStr) return '';
   const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  if (getLang() === 'de') {
+    return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  }
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 function formatDateLong(dateStr) {
   if (!dateStr) return '';
   const d = new Date(dateStr + 'T12:00:00');
-  return d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  return d.toLocaleDateString(getDateLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 /* --- Theme (Darkmode / Lightmode) --- */
@@ -81,7 +125,7 @@ function toggleTheme() {
   document.documentElement.setAttribute('data-theme', next);
   localStorage.setItem(THEME_STORAGE_KEY, next);
   render();
-  showToast(next === 'dark' ? '🌙 Darkmode aktiviert' : '☀️ Lightmode aktiviert');
+  showToast(next === 'dark' ? t('toastDarkOn') : t('toastLightOn'));
 }
 
 /* --- SHA-256 Passwort-Hashing & Benutzer-Datenbank --- */
@@ -166,7 +210,7 @@ async function initPublicUsersAndBackend() {
       const info = await res.json();
       if (info && info.ok) {
         UI.netlifyAvailable = true;
-        UI.cloudStatusMsg = '☁️ Server-Sync aktiv';
+        UI.cloudStatusMsg = 'cloudActive';
         await refreshServerUsersList();
         if (SESSION && SESSION.username && SESSION.passHash) {
           await syncWithNetlify('auth');
@@ -213,10 +257,10 @@ async function syncWithNetlify(action, extra = {}) {
         saveState(true);
         render();
       }
-      UI.cloudStatusMsg = '☁️ Gespeichert';
+      UI.cloudStatusMsg = 'cloudSaved';
       return { ok: true, data };
     }
-    return { ok: false, error: data.error || 'Fehler' };
+    return { ok: false, error: data.error || t('errLoginFailed') };
   } catch (err) {
     return { ok: false, error: err.message };
   }
@@ -280,7 +324,14 @@ function normalizeStateObject(raw) {
       workedMinutes: worked,
       relevance: Number(t.relevance) || 3,
       notBefore: t.notBefore || '',
-      waitForLeadWindow: waitWindow
+      notBeforeMin: (t.notBeforeMin !== undefined && t.notBeforeMin !== null && t.notBeforeMin !== '') ? Number(t.notBeforeMin) : null,
+      waitForLeadWindow: waitWindow,
+      pinnedSlot: (t.pinnedSlot && t.pinnedSlot.dateStr && typeof t.pinnedSlot.startMin === 'number')
+        ? { dateStr: String(t.pinnedSlot.dateStr), startMin: Number(t.pinnedSlot.startMin) }
+        : null,
+      pinnedDurationMin: (t.pinnedDurationMin !== undefined && t.pinnedDurationMin !== null && Number(t.pinnedDurationMin) > 0)
+        ? Number(t.pinnedDurationMin)
+        : null
     };
   });
 
@@ -384,7 +435,7 @@ function pushToCloudIfConfigured(immediate = false) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(S)
       });
-      if (res.ok) UI.cloudStatusMsg = '☁️ Gespeichert';
+      if (res.ok) UI.cloudStatusMsg = 'cloudSaved';
     } catch (e) {}
   };
   if (immediate) return run();
@@ -408,32 +459,38 @@ function showToast(msg) {
 }
 
 function getSubject(subjectId) {
-  return S.subjects.find(s => s.id === subjectId) || S.subjects[0] || { id: '', name: 'Kein Fach', color: '#64748b', baseRank: 1, cp: 6 };
+  return S.subjects.find(s => s.id === subjectId) || S.subjects[0] || { id: '', name: t('noSubject'), color: '#64748b', baseRank: 1, cp: 6 };
 }
 
-/* --- Vereinheitlichtes Login-Fenster --- */
+/* --- Login Screen --- */
 
 function renderLoginScreen() {
   const isDark = getTheme() === 'dark';
+  const lang = getLang();
 
   return `
     <div class="login-wrap">
       <div class="login-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:8px">
           <div class="brand">
-            <div class="brand-icon">⚡</div>
+            <div class="brand-icon">${icon('logo', 17)}</div>
             <div>
-              <h1 style="font-size:18.5px">Uni Smart-Planer</h1>
-              <div style="font-size:12px;color:var(--mu)">Anmelden oder neues Konto starten</div>
+              <h1 style="font-size:18px">${esc(t('appTitle'))}</h1>
+              <div style="font-size:12px;color:var(--mu)">${esc(t('loginSub'))}</div>
             </div>
           </div>
-          <button class="btn btn-sm" data-action="toggle-theme" title="Design wechseln">
-            ${isDark ? '☀️ Light' : '🌙 Dark'}
-          </button>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button class="btn btn-sm" data-action="set-lang" data-lang="${lang === 'en' ? 'de' : 'en'}" title="${esc(t('settingsLangTitle'))}">
+              ${lang === 'en' ? 'DE' : 'EN'}
+            </button>
+            <button class="btn btn-sm btn-icon" data-action="toggle-theme" title="${esc(t('btnToggleTheme'))}" aria-label="${esc(t('btnToggleTheme'))}">
+              ${isDark ? icon('sun', 15) : icon('moon', 15)}
+            </button>
+          </div>
         </div>
 
         <p style="font-size:13px;color:var(--mu);margin-top:0;margin-bottom:14px">
-          Gib deinen Benutzernamen und dein Passwort ein. Wenn das Konto schon existiert, wirst du angemeldet – wenn der Name noch frei ist, wird dein Konto automatisch erstellt.
+          ${esc(t('loginDesc'))}
         </p>
 
         ${UI.authError ? `
@@ -444,15 +501,15 @@ function renderLoginScreen() {
 
         <form id="auth-form" class="form-stack">
           <div>
-            <label>Benutzername</label>
-            <input type="text" name="username" placeholder="Benutzername" required autocomplete="username" autocapitalize="none" autocorrect="off">
+            <label>${esc(t('username'))}</label>
+            <input type="text" name="username" placeholder="${esc(t('username'))}" required autocomplete="username" autocapitalize="none" autocorrect="off">
           </div>
           <div>
-            <label>Passwort</label>
-            <input type="password" name="password" placeholder="Passwort" required autocomplete="current-password">
+            <label>${esc(t('password'))}</label>
+            <input type="password" name="password" placeholder="${esc(t('password'))}" required autocomplete="current-password">
           </div>
           <button type="submit" class="btn btn-primary" style="width:100%;padding:11px;margin-top:4px;font-size:14.5px">
-            Anmelden / Konto öffnen
+            ${esc(t('btnLogin'))}
           </button>
         </form>
       </div>
@@ -467,509 +524,451 @@ function render() {
   if (!$app) return;
 
   if (!SESSION || !SESSION.username) {
+    UI.calHasInitialScroll = false;
+    UI.lastRenderedTab = '';
     $app.innerHTML = renderLoginScreen();
     return;
   }
 
-  const plan = generateSchedule(S);
+  // Aktuelle Scroll-Position merken, damit Re-Renders nicht springen
+  const prevCalScrollEl = $app.querySelector('.week-cal-scroll');
+  const prevCalXEl = $app.querySelector('.week-cal-x');
+  const prevCalScrollTop = prevCalScrollEl ? prevCalScrollEl.scrollTop : null;
+  const prevCalScrollLeft = prevCalXEl ? prevCalXEl.scrollLeft : null;
+  const prevMainEl = $app.querySelector('main.container');
+  const prevMainScrollTop = (prevMainEl && UI.lastRenderedTab === UI.tab) ? prevMainEl.scrollTop : null;
+  const prevMasterEl = $app.querySelector('.subjects-master');
+  const prevDetailEl = $app.querySelector('.subjects-detail');
+  const prevMasterScrollTop = prevMasterEl ? prevMasterEl.scrollTop : null;
+  const prevDetailScrollTop = prevDetailEl ? prevDetailEl.scrollTop : null;
 
-  if (!plan.days.some(d => d.dateStr === UI.selectedDayStr)) {
-    UI.selectedDayStr = plan.days[0]?.dateStr || toDateStr(new Date());
+  const viewStartStr = getMondayOfWeek(UI.viewStartDate || toDateStr(new Date()));
+  const viewEndStr = addDays(viewStartStr, 6);
+  UI.viewStartDate = viewStartStr;
+
+  const plan = generateSchedule(S, viewEndStr, viewStartStr);
+
+  if (!UI.selectedDayStr || UI.selectedDayStr < viewStartStr || UI.selectedDayStr > viewEndStr || !plan.daysByDate || !plan.daysByDate[UI.selectedDayStr]) {
+    const todayStr = toDateStr(new Date());
+    UI.selectedDayStr = (todayStr >= viewStartStr && todayStr <= viewEndStr) ? todayStr : viewStartStr;
   }
 
-  const openTasksCount = S.tasks.filter(t => !t.done && t.remainingMinutes > 0).length;
-  const upcomingTestsCount = S.tests.filter(t => t.date >= toDateStr(new Date())).length;
-  const isDark = getTheme() === 'dark';
+  if (document.documentElement) {
+    document.documentElement.lang = getLang();
+  }
 
-  const navItemsHtml = `
-    <button class="nav-tab ${UI.tab === 'plan' ? 'active' : ''}" data-action="tab" data-tab="plan">
-      <span>📅 Lernplan (10 Tage)</span>
-    </button>
-    <button class="nav-tab ${UI.tab === 'tasks' ? 'active' : ''}" data-action="tab" data-tab="tasks">
-      <span>📋 Aufgaben</span> <span class="nav-badge">${openTasksCount}</span>
-    </button>
-    <button class="nav-tab ${UI.tab === 'subjects' ? 'active' : ''}" data-action="tab" data-tab="subjects">
-      <span>🏆 Fächer & CP</span> <span class="nav-badge">${S.subjects.length}</span>
-    </button>
-    <button class="nav-tab ${UI.tab === 'tests' ? 'active' : ''}" data-action="tab" data-tab="tests">
-      <span>🎯 Tests & Klausuren</span> <span class="nav-badge">${upcomingTestsCount}</span>
-    </button>
-    <button class="nav-tab ${UI.tab === 'schedule' ? 'active' : ''}" data-action="tab" data-tab="schedule">
-      <span>🏛️ Vorlesungen & Außer-Haus</span>
-    </button>
-    <button class="nav-tab ${UI.tab === 'settings' ? 'active' : ''}" data-action="tab" data-tab="settings">
-      <span>⚙️ Pausen & Account</span>
-    </button>
-  `;
+  if (!['plan', 'subjects', 'settings'].includes(UI.tab)) {
+    UI.tab = 'plan';
+  }
+
+  const isDark = getTheme() === 'dark';
+  const cloudLabel = UI.cloudStatusMsg ? ` · ${t(UI.cloudStatusMsg)}` : '';
+  const plusTitle = UI.tab === 'subjects' ? t('btnNewSubject') : t('btnNewEntry');
 
   $app.innerHTML = `
     <header class="topbar">
       <div class="topbar-inner">
-        <div class="brand">
-          <div class="brand-icon">⚡</div>
-          <div>
-            <h1>Uni Smart-Planer</h1>
-            <div class="brand-sub">👤 ${esc(SESSION.username)} ${UI.cloudStatusMsg ? `· ${UI.cloudStatusMsg}` : ''}</div>
+        <div class="topbar-left">
+          <button class="brand-icon" data-action="tab" data-tab="plan"
+                  title="${esc(t('appTitle'))} · ${esc(SESSION.username)}${esc(cloudLabel)}"
+                  aria-label="${esc(t('navSchedule'))}">${icon('logo', 17)}</button>
+          <div class="topbar-prio-pills" aria-label="${esc(t('navSubjects'))}">
+            ${renderTopbarPrioPills(plan)}
           </div>
         </div>
 
-        <nav class="nav-tabs" aria-label="Hauptnavigation">
-          ${navItemsHtml}
-        </nav>
+        <div class="topbar-right">
+          <nav class="nav-tabs" aria-label="Navigation">
+            <button class="nav-tab ${UI.tab === 'plan' ? 'active' : ''}" data-action="tab" data-tab="plan">
+              <span>${esc(t('navSchedule'))}</span>
+            </button>
+            <button class="nav-tab ${UI.tab === 'subjects' ? 'active' : ''}" data-action="tab" data-tab="subjects">
+              <span>${esc(t('navSubjects'))}</span>
+            </button>
+          </nav>
 
-        <div class="top-actions">
-          <button class="btn btn-sm" data-action="toggle-theme" title="Zwischen Darkmode und Lightmode wechseln">
-            ${isDark ? '☀️' : '🌙'}
-          </button>
-          <button class="btn btn-sm" data-action="recalc-now" title="Plan ab aktueller Uhrzeit sofort neu berechnen">
-            ↻ Neu planen
-          </button>
-          <button class="burger-btn" data-action="toggle-mobile-menu" aria-label="Menü öffnen" title="Seiten-Menü öffnen">
-            <span></span>
-            <span></span>
-            <span></span>
-          </button>
+          <button class="btn btn-primary btn-icon btn-add-plus" data-action="open-create-modal"
+                  title="${esc(plusTitle)}"
+                  aria-label="${esc(plusTitle)}">${icon('plus', 17)}</button>
+          <button class="btn btn-icon" data-action="recalc-now"
+                  title="${esc(t('btnRecalc'))}" aria-label="${esc(t('btnRecalc'))}">${icon('refresh', 16)}</button>
+          <button class="btn btn-icon" data-action="toggle-theme"
+                  title="${esc(t('btnToggleTheme'))}" aria-label="${esc(t('btnToggleTheme'))}">${isDark ? icon('sun', 16) : icon('moon', 16)}</button>
+          <button class="btn btn-icon ${UI.tab === 'settings' ? 'is-active' : ''}" data-action="toggle-settings"
+                  title="${esc(t('navSettings'))}" aria-label="${esc(t('navSettings'))}">${icon('settings', 16)}</button>
         </div>
       </div>
     </header>
 
-    <!-- Mobiles 3-Balken-Menü -->
-    <div class="mobile-nav-drawer ${UI.mobileMenuOpen ? 'open' : ''}">
-      ${navItemsHtml}
-      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;margin-top:4px;border-top:1px solid var(--ln);font-size:12.5px;color:var(--mu)">
-        <span>Eingeloggt als <b>${esc(SESSION.username)}</b></span>
-        <button class="btn btn-sm btn-danger" data-action="logout">Abmelden</button>
-      </div>
-    </div>
-
-    <!-- Feststehende (Sticky) Prioritäts- & Status-Kopfzeile -->
-    ${renderStickyCockpit(plan)}
-
-    <main class="container">
-      ${UI.tab === 'plan' ? renderPlanView(plan) : ''}
-      ${UI.tab === 'tasks' ? renderTasksView(plan) : ''}
+    <main class="container ${UI.tab === 'plan' ? 'is-plan-view' : ''} ${UI.tab === 'subjects' ? 'is-subjects-view' : ''}">
+      ${UI.tab === 'plan' ? renderPlanView(plan, viewStartStr, viewEndStr) : ''}
       ${UI.tab === 'subjects' ? renderSubjectsView(plan) : ''}
-      ${UI.tab === 'tests' ? renderTestsView(plan) : ''}
-      ${UI.tab === 'schedule' ? renderScheduleView() : ''}
       ${UI.tab === 'settings' ? renderSettingsView() : ''}
     </main>
 
     ${UI.progressModalTaskId ? renderProgressModal() : ''}
     ${UI.editModal ? renderEditModal() : ''}
   `;
+
+  UI.lastRenderedTab = UI.tab;
+
+  // Scroll-Position wiederherstellen oder beim ersten Öffnen des Wochenplans sanft auf 08:00 Uhr scrollen
+  if (UI.tab === 'plan') {
+    const calScroll = $app.querySelector('.week-cal-scroll');
+    const calX = $app.querySelector('.week-cal-x');
+    if (calScroll) {
+      if (!UI.calHasInitialScroll) {
+        UI.calHasInitialScroll = true;
+        const eightAmTop = (8 - CAL_START_HOUR) * CAL_PX_PER_HOUR;
+        requestAnimationFrame(() => {
+          calScroll.scrollTo({ top: eightAmTop, behavior: 'smooth' });
+        });
+      } else if (prevCalScrollTop !== null) {
+        calScroll.scrollTop = prevCalScrollTop;
+        if (calX) calX.scrollLeft = prevCalScrollLeft || 0;
+      }
+    }
+  } else if (UI.tab === 'subjects') {
+    const mEl = $app.querySelector('.subjects-master');
+    const dEl = $app.querySelector('.subjects-detail');
+    if (mEl && prevMasterScrollTop !== null) mEl.scrollTop = prevMasterScrollTop;
+    if (dEl && prevDetailScrollTop !== null) dEl.scrollTop = prevDetailScrollTop;
+  } else if (prevMainScrollTop !== null) {
+    const mainEl = $app.querySelector('main.container');
+    if (mainEl) mainEl.scrollTop = prevMainScrollTop;
+  }
 }
 
-/* --- Feststehende (Sticky) Prioritäts- & Status-Leiste oben --- */
+/* --- Kompakte Fach-Prioritäten-Pills für die einzeilige Topbar --- */
 
-function renderStickyCockpit(plan) {
-  const todayStr = toDateStr(new Date());
-  const dayObj = plan.days.find(d => d.dateStr === UI.selectedDayStr) || plan.days[0];
-  if (!dayObj) return '';
+function renderTopbarPrioPills(plan) {
+  const dayObj = (plan.daysByDate && plan.daysByDate[UI.selectedDayStr]) || plan.days[0];
+  if (!dayObj || dayObj.rankedSubjects.length === 0) {
+    return `<span style="font-size:12px;color:var(--mu);white-space:nowrap">${esc(t('noSubjectsHint'))}</span>`;
+  }
 
-  const pills = dayObj.rankedSubjects.length === 0
-    ? `<span style="font-size:12px;color:var(--mu)">Noch keine Fächer angelegt – unter „🏆 Fächer & CP“ eintragen</span>`
-    : dayObj.rankedSubjects.map((r, idx) => {
-        const isBoosted = r.boostScore > 0;
-        const tooltip = r.reasons.length
-          ? `Grund-Score: ${r.baseScore} + Test/Klausur-Boost: +${r.boostScore} (${r.reasons.join(', ')})`
-          : `Grund-Priorität Platz ${r.baseRank} (Score: ${r.baseScore})`;
+  const dayLabel = `${formatDateNice(dayObj.dateStr)}${dayObj.isToday ? ` (${t('today')})` : ''}`;
 
-        return `
-          <div class="prio-pill ${isBoosted ? 'boosted' : ''}" style="--sc:${r.color}" title="${esc(tooltip)}">
-            <span class="rank">${idx + 1}</span>
-            <span>${esc(r.subjectName)}</span>
-            ${isBoosted ? `<span class="boost-tag">🔥 +${r.boostScore}</span>` : ''}
-          </div>
-        `;
-      }).join('');
+  return dayObj.rankedSubjects.map((r, idx) => {
+    const isBoosted = r.boostScore > 0;
+    const tooltip = r.reasons.length
+      ? t('prioTooltipBoost', { day: dayLabel, rank: idx + 1, total: r.totalScore, base: r.baseScore, boost: r.boostScore, reasons: r.reasons.join(', ') })
+      : t('prioTooltipBase', { day: dayLabel, rank: r.baseRank, total: r.totalScore });
 
-  const openTasks = S.tasks.filter(t => !t.done && t.remainingMinutes > 0);
-  const activeNowTasks = openTasks.filter(t => isTaskEligibleOnDate(t, todayStr, S).eligible);
-  const deferredCount = plan.deferredFutureTasks ? plan.deferredFutureTasks.length : 0;
-
-  const totalPlannedMin = plan.days.reduce((acc, d) => acc + d.studyMinutesPlanned, 0);
-  const unscheduledMin = plan.unscheduledTasks.reduce((acc, t) => acc + t.remainingMinutes, 0);
-
-  const nextTest = S.tests
-    .filter(t => t.date >= todayStr)
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
-
-  return `
-    <div class="sticky-cockpit">
-      <div class="sticky-cockpit-inner">
-        <div class="prio-strip">
-          <div class="prio-strip-title">
-            <span>📊 Aktive Fach-Priorität für <b>${formatDateNice(dayObj.dateStr)}${dayObj.isToday ? ' (Heute)' : ''}</b>:</span>
-          </div>
-          <div class="prio-pills">
-            ${pills}
-            <button class="btn btn-sm" data-action="toggle-cockpit-compact" title="Status-Karten ein-/ausklappen" style="margin-left:4px">
-              ${UI.cockpitCompact ? '▼ Status' : '▲ Kompakt'}
-            </button>
-          </div>
-        </div>
-
-        ${!UI.cockpitCompact ? `
-          <div class="status-bar">
-            <div class="stat-card">
-              <div class="stat-label">Aktuell einplanbare Aufgaben</div>
-              <div class="stat-val">${activeNowTasks.length} aktiv</div>
-              <div class="stat-sub">${deferredCount > 0 ? `+ ${deferredCount} später fällig` : 'Alle offenen Aufgaben sind aktiv'}</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Eingeplant (nächste ${plan.horizonDays} Tage)</div>
-              <div class="stat-val" style="color:var(--ok)">${formatDuration(totalPlannedMin)}</div>
-              <div class="stat-sub">${unscheduledMin > 0 ? `<span style="color:var(--rd)">⚠️ ${formatDuration(unscheduledMin)} aktive Arbeit passt nicht!</span>` : '✓ Alle aktiven Aufgaben passen in den Plan'}</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Nächster Test / Abgabe</div>
-              <div class="stat-val">${nextTest ? esc(nextTest.title) : 'Keine anstehend'}</div>
-              <div class="stat-sub">${nextTest ? `${esc(getSubject(nextTest.subjectId).name)} · ${formatDateNice(nextTest.date)} (R:${nextTest.relevance}/5, S:${nextTest.difficulty}/5)` : 'Unter „Tests & Klausuren“ eintragen'}</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">Heute planen ab Uhrzeit</div>
-              <div style="display:flex;gap:5px;align-items:center;margin-top:1px">
-                <input type="time" id="today-override-inp" value="${esc(S.settings.todayStartOverride || '')}" style="padding:3px 7px;width:105px;font-size:13px">
-                <button class="btn btn-sm" data-action="set-today-start">Setzen</button>
-                ${S.settings.todayStartOverride ? `<button class="btn btn-sm" data-action="clear-today-start">Auto</button>` : ''}
-              </div>
-              <div class="stat-sub">${S.settings.todayStartOverride ? `Fixiert ab ${S.settings.todayStartOverride} Uhr` : `Automatisch ab jetzt (${S.settings.dayStart}–${S.settings.dayEnd} Uhr)`}</div>
-            </div>
-          </div>
-        ` : ''}
+    return `
+      <div class="prio-pill ${isBoosted ? 'boosted' : ''}" style="--sc:${r.color}" title="${esc(tooltip)}">
+        <span class="rank">${idx + 1}</span>
+        <span>${esc(r.subjectName)}</span>
+        <span class="prio-score">· ${r.totalScore}</span>
+        ${isBoosted ? `<span class="boost-tag">🔥 +${r.boostScore}</span>` : ''}
       </div>
-    </div>
-  `;
+    `;
+  }).join('');
 }
 
-/* --- TAB 1: 10-Tage-Lernplan --- */
+/* --- TAB 1: Minimalist Weekly Time-Grid Calendar (Apple Calendar Style) --- */
 
-function renderPlanView(plan) {
+function formatWeekHeading(viewStartStr, viewEndStr) {
+  const loc = getDateLocale();
+  const d1 = new Date(viewStartStr + 'T12:00:00');
+  const d2 = new Date(viewEndStr + 'T12:00:00');
+  const m1 = d1.toLocaleDateString(loc, { month: 'long' });
+  const m2 = d2.toLocaleDateString(loc, { month: 'long' });
+  const y1 = d1.getFullYear();
+  const y2 = d2.getFullYear();
+  if (m1 === m2 && y1 === y2) return `${m1} ${y1}`;
+  if (y1 === y2) {
+    const ms1 = d1.toLocaleDateString(loc, { month: 'short' });
+    const ms2 = d2.toLocaleDateString(loc, { month: 'short' });
+    return `${ms1} – ${ms2} ${y1}`;
+  }
+  const ms1 = d1.toLocaleDateString(loc, { month: 'short' });
+  const ms2 = d2.toLocaleDateString(loc, { month: 'short' });
+  return `${ms1} ${y1} – ${ms2} ${y2}`;
+}
+
+function layoutForegroundSlots(slots) {
+  const positioned = [];
+  for (const slot of slots) {
+    const rawStart = slot.startMin;
+    const rawEnd = slot.isSubmissionDeadline ? (slot.startMin + 22) : slot.endMin;
+    if (rawEnd <= CAL_START_MIN || rawStart >= CAL_END_MIN) continue;
+    const vStart = Math.max(CAL_START_MIN, rawStart);
+    const vEnd = Math.min(CAL_END_MIN, Math.max(vStart + 15, rawEnd));
+    positioned.push({ slot, vStart, vEnd, col: 0, totalCols: 1 });
+  }
+
+  positioned.sort((a, b) => (a.vStart - b.vStart) || ((b.vEnd - b.vStart) - (a.vEnd - a.vStart)));
+
+  // Überlappende Cluster bestimmen und Spalten zuweisen
+  let cluster = [];
+  let clusterEnd = -1;
+
+  const flushCluster = () => {
+    if (cluster.length === 0) return;
+    const colEnds = [];
+    for (const item of cluster) {
+      let placed = -1;
+      for (let c = 0; c < colEnds.length; c++) {
+        if (colEnds[c] <= item.vStart) {
+          placed = c;
+          break;
+        }
+      }
+      if (placed === -1) {
+        placed = colEnds.length;
+        colEnds.push(item.vEnd);
+      } else {
+        colEnds[placed] = item.vEnd;
+      }
+      item.col = placed;
+    }
+    const total = Math.max(1, colEnds.length);
+    for (const item of cluster) {
+      item.totalCols = total;
+    }
+    cluster = [];
+    clusterEnd = -1;
+  };
+
+  for (const item of positioned) {
+    if (cluster.length > 0 && item.vStart >= clusterEnd) {
+      flushCluster();
+    }
+    cluster.push(item);
+    clusterEnd = Math.max(clusterEnd, item.vEnd);
+  }
+  flushCluster();
+
+  return positioned;
+}
+
+function formatWeekBadge(startStr, endStr) {
+  const kwStart = getIsoWeekNumber(startStr);
+  const kwEnd = getIsoWeekNumber(endStr);
+  return kwStart === kwEnd
+    ? `${t('weekPrefix')}${kwStart}`
+    : `${t('weekPrefix')}${kwStart}/${kwEnd}`;
+}
+
+function renderPlanView(plan, viewStartStr, viewEndStr) {
+  const todayStr = toDateStr(new Date());
+  const weekDays = [];
+  for (let i = 0; i < 7; i++) {
+    const dStr = addDays(viewStartStr, i);
+    weekDays.push(plan.daysByDate[dStr] || {
+      dateStr: dStr,
+      weekday: getWeekdayIso(dStr),
+      isToday: dStr === todayStr,
+      isPast: dStr < todayStr,
+      isCrunch: false,
+      allDayBlocked: false,
+      isDayOff: false,
+      rankedSubjects: [],
+      timeline: [],
+      skippedLecturesToday: [],
+      studyMinutesPlanned: 0
+    });
+  }
+
+  const heading = formatWeekHeading(viewStartStr, viewEndStr);
+  const weekBadgeStr = formatWeekBadge(viewStartStr, viewEndStr);
+
+  const hasAllDayStrip = weekDays.some(d =>
+    d.timeline.some(s => s.allDay) || (d.skippedLecturesToday && d.skippedLecturesToday.length > 0)
+  );
+
+  // Aktuelle Uhrzeit für rote Linie am heutigen Tag
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const showNowLine = nowMin >= CAL_START_MIN && nowMin <= CAL_END_MIN;
+  const nowTopPx = (nowMin - CAL_START_MIN) * CAL_PX_PER_MIN;
+
+  // Stunden- & Halbstunden-Rasterlinien
+  let gridLinesHtml = '';
+  for (let h = CAL_START_HOUR; h < CAL_END_HOUR; h++) {
+    const topPx = (h - CAL_START_HOUR) * CAL_PX_PER_HOUR;
+    gridLinesHtml += `<div class="cal-line-hour" style="top:${topPx}px"></div>`;
+    gridLinesHtml += `<div class="cal-line-half" style="top:${topPx + CAL_PX_PER_HOUR / 2}px"></div>`;
+  }
+
+  // Linke Uhrzeiten-Skala (07:00 bis 23:00)
+  let timeLabelsHtml = '';
+  for (let h = CAL_START_HOUR; h <= CAL_END_HOUR; h++) {
+    const topPx = (h - CAL_START_HOUR) * CAL_PX_PER_HOUR;
+    const cls = h === CAL_START_HOUR ? 'is-first' : (h === CAL_END_HOUR ? 'is-last' : '');
+    timeLabelsHtml += `<div class="cal-time-label ${cls}" style="top:${topPx}px">${String(h).padStart(2, '0')}:00</div>`;
+  }
+
   return `
-    <section>
+    <section class="plan-section">
       ${S.subjects.length === 0 ? `
-        <div class="panel" style="margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+        <div class="panel" style="flex-shrink:0;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
           <div>
-            <b>Willkommen in deinem Lernplaner!</b>
-            <div style="font-size:13px;color:var(--mu)">Dein Plan ist noch leer. Lege zuerst unter „🏆 Fächer & CP“ deine Fächer und Prioritäten an.</div>
+            <b>${esc(t('welcomeTitle'))}</b>
+            <div style="font-size:13px;color:var(--mu)">${esc(t('welcomeSub'))}</div>
           </div>
-          <button class="btn btn-primary" data-action="tab" data-tab="subjects">🏆 Jetzt Fächer anlegen</button>
+          <button class="btn btn-primary" data-action="tab" data-tab="subjects">${esc(t('welcomeBtn'))}</button>
         </div>
       ` : ''}
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-        <div>
-          <h2 style="margin:0;font-size:17.5px">🗓️ Automatischer Lern- & Terminplan (${plan.horizonDays} Tage)</h2>
-          <span style="font-size:12px;color:var(--mu)">
-            💡 Klicke direkt auf eine <b>🚶 Wegezeit</b> oder <b>🍽️/☕ Pause</b> zum Löschen/Verkürzen/Verlängern · Mit <b>🌴 Block freihalten</b> oder <b>🌴 Tag frei</b> hältst du Freizeit frei!
-          </span>
+      <div class="cal-toolbar">
+        <div class="cal-toolbar-left">
+          <h2 class="cal-month-title">${esc(heading)}</h2>
+          <span class="cal-kw-badge">${esc(weekBadgeStr)}</span>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-teal" data-action="weekend-free-toggle" title="Samstag & Sonntag im Plan als frei oder halbes Pensum einstellen">
-            🌴 Wochenende frei / anpassen
-          </button>
-          <button class="btn btn-primary" data-action="tab" data-tab="tasks">
-            ➕ Neue Aufgabe eintragen
-          </button>
+
+        <div class="cal-toolbar-right">
+          <div class="cal-nav-group" role="group" aria-label="Week navigation">
+            <button class="cal-nav-btn" data-action="week-prev" title="${esc(t('prevWeek'))}" aria-label="${esc(t('prevWeek'))}">${icon('chevronLeft', 15)}</button>
+            <button class="cal-nav-btn" data-action="week-today" title="${esc(t('jumpToday'))}">${esc(t('today'))}</button>
+            <button class="cal-nav-btn" data-action="week-next" title="${esc(t('nextWeek'))}" aria-label="${esc(t('nextWeek'))}">${icon('chevronRight', 15)}</button>
+          </div>
+          <input type="date" id="cal-jump-date" class="cal-date-picker" value="${esc(UI.selectedDayStr || viewStartStr)}" title="${esc(t('jumpDate'))}">
         </div>
       </div>
 
-      <div class="schedule-scroll">
-        ${plan.days.map(d => renderDayColumn(d)).join('')}
+      <div class="week-cal-wrap">
+        <div class="week-cal-x">
+          <div class="week-cal-frame">
+            <div class="cal-static-top">
+              <div class="cal-header-row">
+                <div class="cal-corner-cell">${esc(weekBadgeStr)}</div>
+                ${weekDays.map(day => {
+                  const dObj = new Date(day.dateStr + 'T12:00:00');
+                  const dayNum = dObj.getDate();
+                  const isSelected = UI.selectedDayStr === day.dateStr;
+                  const isWeekend = day.weekday === 6 || day.weekday === 7;
+                  const dayOvr = (S.dayOverrides && S.dayOverrides[day.dateStr]) || {};
+                  const hasCustom = day.isDayOff || (dayOvr.maxStudyMin !== undefined && dayOvr.maxStudyMin !== null && dayOvr.maxStudyMin !== '');
+
+                  return `
+                    <div class="cal-day-head ${day.isToday ? 'is-today' : ''} ${day.isPast ? 'is-past' : ''} ${isWeekend ? 'is-weekend' : ''} ${isSelected ? 'is-selected' : ''}"
+                         data-action="select-day" data-date="${day.dateStr}">
+                      <button class="cal-day-gear ${hasCustom ? 'has-custom' : ''}"
+                              data-action="open-day-modal" data-date="${day.dateStr}"
+                              title="${esc(t('daySettingsTitle'))}" aria-label="${esc(t('daySettingsTitle'))}">${icon('settings', 13)}</button>
+                      <span class="cal-day-wd">${esc(getWeekdayShort(day.weekday))}</span>
+                      <span class="cal-day-num">${dayNum}</span>
+                      <div class="cal-day-flags">
+                        ${day.isDayOff ? `<span class="cal-day-flag flag-off">${esc(t('dayOff'))}</span>` : ''}
+                        ${day.isCrunch ? `<span class="cal-day-flag flag-crunch">${esc(t('crunchFlag'))}</span>` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              ${hasAllDayStrip ? `
+                <div class="cal-allday-row">
+                  <div class="cal-allday-label">${esc(t('allDay'))}</div>
+                  ${weekDays.map(day => {
+                    const allDayItems = day.timeline.filter(s => s.allDay);
+                    const skipped = day.skippedLecturesToday || [];
+                    return `
+                      <div class="cal-allday-cell">
+                        ${allDayItems.map(slot => {
+                          if (slot.type === 'event') {
+                            return `<div class="cal-allday-pill pill-event" data-action="edit-event" data-id="${slot.eventId}" title="${esc(slot.title)}"><span>${esc(slot.title)}</span></div>`;
+                          }
+                          if (slot.isFullDayOffBanner) {
+                            return `<div class="cal-allday-pill pill-dayoff" data-action="open-day-modal" data-date="${day.dateStr}" title="${esc(t('daySettingsTitle'))}"><span>${esc(t('freeDay'))}</span></div>`;
+                          }
+                          return '';
+                        }).join('')}
+                        ${skipped.map(sk => `
+                          <div class="cal-allday-pill pill-skipped" data-action="lec-restore" data-lecid="${sk.lectureId}" data-date="${sk.dateStr}" title="${esc(t('skippedRestoreTitle'))}">
+                            <span><s>${esc(sk.title)}</s></span>
+                            ${icon('undo', 11)}
+                          </div>
+                        `).join('')}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="week-cal-scroll">
+              <div class="cal-body">
+                <div class="cal-grid-lines">${gridLinesHtml}</div>
+
+                <div class="cal-time-axis">
+                  ${timeLabelsHtml}
+                </div>
+
+                ${weekDays.map(day => {
+                  const isWeekend = day.weekday === 6 || day.weekday === 7;
+                  const timedSlots = day.timeline.filter(s => !s.allDay);
+                  const subtleSlots = timedSlots.filter(s => s.type === 'buffer' || s.type === 'break' || s.type === 'meal');
+                  const fgSlots = timedSlots.filter(s => s.type !== 'buffer' && s.type !== 'break' && s.type !== 'meal');
+                  const laidOutFg = layoutForegroundSlots(fgSlots);
+
+                  return `
+                    <div class="cal-day-col ${day.isToday ? 'is-today' : ''} ${day.isPast ? 'is-past' : ''} ${isWeekend ? 'is-weekend' : ''}"
+                         data-cal-date="${day.dateStr}">
+                      ${subtleSlots.map(slot => renderSubtleCalendarBlock(slot, day)).join('')}
+                      ${laidOutFg.map(item => renderForegroundCalendarBlock(item, day)).join('')}
+                      ${day.isToday && showNowLine ? `<div class="cal-now-line" id="cal-now-line" style="top:${nowTopPx}px"></div>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   `;
 }
 
-function renderDayColumn(day) {
-  const isSelected = UI.selectedDayStr === day.dateStr;
-  const top3 = day.rankedSubjects.slice(0, 3);
-  const dayOvr = (S.dayOverrides && S.dayOverrides[day.dateStr]) || {};
-  const hasCustomMax = dayOvr.maxStudyMin !== undefined && dayOvr.maxStudyMin !== null && dayOvr.maxStudyMin !== '';
+function renderSubtleCalendarBlock(slot, day) {
+  if (slot.endMin <= CAL_START_MIN || slot.startMin >= CAL_END_MIN) return '';
+  const vStart = Math.max(CAL_START_MIN, slot.startMin);
+  const vEnd = Math.min(CAL_END_MIN, slot.endMin);
+  const topPx = (vStart - CAL_START_MIN) * CAL_PX_PER_MIN;
+  const heightPx = Math.max(12, (vEnd - vStart) * CAL_PX_PER_MIN);
+  const dur = slot.endMin - slot.startMin;
+  const style = `top:${topPx}px;height:${heightPx}px;left:2px;right:2px`;
 
-  return `
-    <div class="day-col ${day.isToday ? 'is-today' : ''} ${day.isCrunch ? 'is-crunch' : ''}"
-         style="${isSelected ? 'outline:2px solid var(--ac);outline-offset:1px' : ''}"
-         data-action="select-day" data-date="${day.dateStr}">
-      <div class="day-head">
-        <div class="day-head-top">
-          <div>
-            <div class="day-title">
-              <span>${formatDateNice(day.dateStr)}</span>
-              ${day.isToday ? `<span class="today-badge">Heute</span>` : ''}
-              ${day.isDayOff ? `<span class="badge" style="background:var(--teal);color:#fff;border:none">🌴 Frei</span>` : ''}
-              ${hasCustomMax && !day.isDayOff ? `<span class="badge" style="color:var(--teal);border-color:var(--teal)">Max. ${formatDuration(dayOvr.maxStudyMin)}</span>` : ''}
-              ${day.isCrunch ? `<span class="crunch-badge">⚡ Ausnahme bis ≤23h</span>` : ''}
-            </div>
-            <div class="day-meta">
-              ${day.allDayBlocked
-                ? 'Ganztägig blockiert / Urlaub'
-                : day.isDayOff
-                  ? 'Freier Tag (0 Min. Lernzeit)'
-                  : `Geplante Lernzeit: <b>${formatDuration(day.studyMinutesPlanned)}</b>`}
-            </div>
-          </div>
-        </div>
-
-        <!-- Schnell-Leiste für Freizeit, Tagespensum & Pausen an diesem Tag -->
-        <div class="day-quick-bar">
-          <button class="btn btn-xs ${day.isDayOff ? 'btn-teal' : ''}"
-                  data-action="day-toggle-off" data-date="${day.dateStr}"
-                  title="Diesen kompletten Tag von Lernblöcken freihalten">
-            ${day.isDayOff ? '↩ Tag wieder planen' : '🌴 Tag frei'}
-          </button>
-          <button class="btn btn-xs"
-                  data-action="open-day-modal" data-date="${day.dateStr}" data-focus="freeblock"
-                  title="Einen bestimmten Zeitraum an diesem Tag als Freizeit blockieren">
-            ➕ Block frei
-          </button>
-          <button class="btn btn-xs ${hasCustomMax ? 'btn-teal' : ''}"
-                  data-action="open-day-modal" data-date="${day.dateStr}" data-focus="limits"
-                  title="Tagespensum (weniger machen), Mittagspause & Pausen für diesen Tag anpassen">
-            ⚙️ Pensum & Pause
-          </button>
-        </div>
-      </div>
-
-      ${top3.length > 0 ? `
-        <div class="day-prio-mini">
-          <span>Top:</span>
-          ${top3.map((r, i) => `
-            <span class="mini-dot" style="--sc:${r.color}">
-              <i></i>${i + 1}. ${esc(r.subjectName)}${r.boostScore > 0 ? '🔥' : ''}
-            </span>
-          `).join(' · ')}
-        </div>
-      ` : ''}
-
-      ${day.skippedLecturesToday && day.skippedLecturesToday.length > 0 ? `
-        <div style="padding:6px 12px;background:var(--warn-soft);border-bottom:1px solid var(--ln);font-size:12px;display:flex;flex-direction:column;gap:4px">
-          ${day.skippedLecturesToday.map(sk => `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <span>🚫 <s>${esc(sk.title)} (${sk.start}–${sk.end})</s></span>
-              <button class="btn btn-xs" data-action="lec-restore" data-lecid="${sk.lectureId}" data-date="${sk.dateStr}">↩ Hingehen</button>
-            </div>
-          `).join('')}
-        </div>
-      ` : ''}
-
-      <div class="day-slots">
-        ${day.timeline.length === 0
-          ? `<div class="empty-box" style="padding:16px">Freier Tag – keine Termine oder offenen Aufgaben</div>`
-          : day.timeline.map(slot => renderSlotItem(slot, day)).join('')}
-      </div>
-    </div>
-  `;
-}
-
-function renderSlotItem(slot, day) {
-  const timeRange = slot.allDay
-    ? 'Ganztägig'
-    : (slot.isSubmissionDeadline ? `Bis ${minToTime(slot.startMin)} Uhr` : `${minToTime(slot.startMin)} – ${minToTime(slot.endMin)}`);
-  const durText = (slot.allDay || slot.isSubmissionDeadline) ? '' : `${slot.endMin - slot.startMin} Min.`;
-
-  // 1. Lernblock (Study)
-  if (slot.type === 'study') {
-    return `
-      <div class="slot type-study" style="--sl-c:${slot.color}">
-        <div class="slot-top">
-          <span class="slot-time">📖 ${timeRange} (${durText})</span>
-          <span style="font-weight:700;color:${slot.color}">${esc(slot.subjectName)} ${slot.isBoosted ? '🔥' : ''}</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
-          <div class="slot-title">${esc(slot.title)}</div>
-          <button class="btn btn-xs" data-action="edit-task" data-id="${slot.taskId}" title="Aufgabe bearbeiten">✏️</button>
-        </div>
-        <div class="slot-sub">
-          Prio: ${slot.priorityScore} (Rel ${slot.taskRelevance || 3}/5)${slot.remainingAfterBlock > 0 ? ` · Danach noch ${formatDuration(slot.remainingAfterBlock)} übrig` : ' · Wird hier fertig'}
-        </div>
-        <div class="slot-actions">
-          <button class="btn btn-sm btn-ok" data-action="task-done" data-id="${slot.taskId}">
-            ✓ Fertig
-          </button>
-          <button class="btn btn-sm" data-action="block-complete" data-id="${slot.taskId}" data-min="${slot.durationMin}">
-            ✓ Block (${slot.durationMin}m)
-          </button>
-          <button class="btn btn-sm btn-warn" data-action="task-partial" data-id="${slot.taskId}">
-            ⏱ Restzeit
-          </button>
-          <button class="btn btn-sm btn-teal"
-                  data-action="slot-keep-free"
-                  data-date="${day.dateStr}"
-                  data-start="${slot.startMin}"
-                  data-end="${slot.endMin}"
-                  title="Diesen Zeitblock (${timeRange}) als Freizeit freihalten">
-            🌴 Block frei
-          </button>
-          <button class="btn btn-sm" data-action="slot-postpone-day" data-id="${slot.taskId}" data-date="${day.dateStr}">
-            ⏭ Später
-          </button>
-          <button class="btn btn-sm" data-action="task-postpone-week" data-id="${slot.taskId}">
-            📅 Nächste Woche
-          </button>
-        </div>
-      </div>
-    `;
-  }
-
-  // 2. Vorlesung (Lecture)
-  if (slot.type === 'lecture') {
-    const isAttended = slot.attendanceStatus === 'attended';
-    const hrsStr = formatHoursDecimal(slot.durationMin);
-    return `
-      <div class="slot type-lecture" style="border-left-color:${slot.color || '#64748b'};${isAttended ? 'background:var(--ok-soft);border-color:var(--ok)' : ''}">
-        <div class="slot-top">
-          <span class="slot-time">${slot.isOnline ? '💻' : '🏛️'} ${timeRange} (${durText})</span>
-          <span style="font-weight:700;color:${slot.color || 'var(--mu)'}">${esc(slot.subjectName || 'Vorlesung')}</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
-          <div class="slot-title">${esc(slot.title)}</div>
-          <button class="btn btn-xs" data-action="edit-lecture" data-id="${slot.lectureId}" title="Vorlesung & Wegezeit bearbeiten">✏️</button>
-        </div>
-        <div class="slot-sub">${esc(slot.subtitle || 'Vorlesung')}</div>
-        <div class="slot-actions">
-          <button class="btn btn-sm ${isAttended ? 'btn-ok' : ''}"
-                  style="${isAttended ? 'background:var(--ok);color:#fff' : ''}"
-                  data-action="lec-toggle-attend"
-                  data-lecid="${slot.lectureId}"
-                  data-date="${day.dateStr}">
-            ${isAttended ? `✅ Besucht (+${hrsStr} Std.)` : `✓ Besucht (+${hrsStr} Std.)`}
-          </button>
-          <button class="btn btn-sm btn-danger"
-                  data-action="lec-skip"
-                  data-lecid="${slot.lectureId}"
-                  data-date="${day.dateStr}">
-            🚫 Gehe ich nicht hin
-          </button>
-        </div>
-      </div>
-    `;
-  }
-
-  // 3. Prüfung / Abgabe (Test)
-  if (slot.type === 'test') {
-    return `
-      <div class="slot type-test" style="--sl-c:${slot.color || '#ef4444'}">
-        <div class="slot-top">
-          <span class="slot-time">🎯 ${timeRange}</span>
-          <div style="display:flex;align-items:center;gap:6px">
-            <span>${slot.isSubmissionDeadline ? 'ABGABEFRIST' : 'PRÜFUNG'}</span>
-            ${slot.testId ? `<button class="btn btn-xs" data-action="edit-test" data-id="${slot.testId}" title="Prüfung bearbeiten">✏️</button>` : ''}
-          </div>
-        </div>
-        <div class="slot-title">${esc(slot.title)}</div>
-        <div class="slot-sub">${esc(slot.subtitle || '')}</div>
-      </div>
-    `;
-  }
-
-  // 4. Manuell freigehaltener Freizeit-Block ("🌴 Block freihalten" / "🌴 Tag frei")
-  if (slot.type === 'freeblock') {
-    if (slot.isFullDayOffBanner) {
-      return `
-        <div class="slot type-freeblock">
-          <div class="slot-top">
-            <span class="slot-time">🌴 Ganztägig frei</span>
-            <button class="btn btn-xs" data-action="day-toggle-off" data-date="${day.dateStr}">↩ Aufheben</button>
-          </div>
-          <div class="slot-title">${esc(slot.title)}</div>
-          <div class="slot-sub">${esc(slot.subtitle)}</div>
-        </div>
-      `;
-    }
-    return `
-      <div class="slot type-freeblock">
-        <div class="slot-top">
-          <span class="slot-time">🌴 ${timeRange} (${durText})</span>
-          <div style="display:flex;gap:4px">
-            <button class="btn btn-xs" data-action="open-day-modal" data-date="${day.dateStr}" data-focus="freeblock" title="Freizeit-Blöcke bearbeiten">✏️</button>
-            <button class="btn btn-xs btn-danger" data-action="del-freeblock" data-date="${day.dateStr}" data-fbid="${slot.freeBlockId}" title="Freigabe aufheben">✕</button>
-          </div>
-        </div>
-        <div class="slot-title">${esc(slot.title)}</div>
-        <div class="slot-sub">Freigehaltener Block – keine Aufgaben in dieser Zeit</div>
-      </div>
-    `;
-  }
-
-  // 5. Außer-Haus-Termin (Event)
-  if (slot.type === 'event') {
-    return `
-      <div class="slot type-event">
-        <div class="slot-top">
-          <span class="slot-time">🏖️ ${timeRange}</span>
-          <div style="display:flex;align-items:center;gap:6px">
-            <span>${durText}</span>
-            ${slot.eventId ? `<button class="btn btn-xs" data-action="edit-event" data-id="${slot.eventId}" title="Termin bearbeiten">✏️</button>` : ''}
-          </div>
-        </div>
-        <div class="slot-title">${esc(slot.title)}</div>
-        <div class="slot-sub">${esc(slot.subtitle || 'Außer-Haus')}</div>
-      </div>
-    `;
-  }
-
-  // 6. Essens- & Nachmittagspause (Meal) -> anklickbar + Direkt-Buttons zum Löschen/Verkürzen/Verlängern!
-  if (slot.type === 'meal') {
-    const curDur = slot.endMin - slot.startMin;
-    return `
-      <div class="slot type-meal slot-clickable"
-           data-action="open-day-modal" data-date="${day.dateStr}" data-focus="lunch"
-           title="Klicken, um die Mittagspause für diesen Tag anzupassen oder zu löschen">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-          <span>🍽️ <b>${timeRange}</b> · ${esc(slot.title)} (${curDur}m)</span>
-          <div style="display:flex;gap:4px" onclick="event.stopPropagation()">
-            <button class="btn btn-xs" data-action="lunch-adjust" data-date="${day.dateStr}" data-delta="-15" title="15 Min. kürzer">-15m</button>
-            <button class="btn btn-xs" data-action="lunch-adjust" data-date="${day.dateStr}" data-delta="15" title="15 Min. länger">+15m</button>
-            <button class="btn btn-xs btn-danger" data-action="lunch-delete" data-date="${day.dateStr}" title="Mittagspause heute streichen">✕</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  // 7. Erholungspause zwischen Lernblöcken (Break) -> anklickbar + Direkt-Buttons!
-  if (slot.type === 'break') {
-    const curDur = slot.endMin - slot.startMin;
-    return `
-      <div class="slot type-break slot-clickable"
-           data-action="open-break-modal"
-           data-date="${day.dateStr}"
-           data-bkey="${slot.breakKey}"
-           data-cur="${curDur}"
-           title="Klicken, um diese Pause zu löschen, zu verkürzen oder zu verlängern">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-          <span>☕ <b>${timeRange}</b> · Erholungspause (${curDur}m)</span>
-          <div style="display:flex;gap:4px" onclick="event.stopPropagation()">
-            <button class="btn btn-xs" data-action="break-adjust" data-date="${day.dateStr}" data-bkey="${slot.breakKey}" data-cur="${curDur}" data-delta="-5" title="5 Min. kürzer">-5m</button>
-            <button class="btn btn-xs" data-action="break-adjust" data-date="${day.dateStr}" data-bkey="${slot.breakKey}" data-cur="${curDur}" data-delta="5" title="5 Min. länger">+5m</button>
-            <button class="btn btn-xs btn-danger" data-action="break-delete" data-date="${day.dateStr}" data-bkey="${slot.breakKey}" title="Diese Pause löschen (direkt weiterlernen)">✕</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  // 8. Wegezeit / Gebäudewechsel (Buffer) -> anklickbar + Direkt-Buttons zum Löschen/Verkürzen/Verlängern!
   if (slot.type === 'buffer') {
-    const curDur = slot.endMin - slot.startMin;
     return `
-      <div class="slot type-buffer slot-clickable"
+      <div class="cal-block type-buffer" style="${style}"
            data-action="open-buffer-modal"
            data-date="${day.dateStr}"
-           data-bufkey="${slot.bufferKey}"
-           data-lecid="${slot.lectureId || ''}"
-           data-pos="${slot.position || ''}"
-           data-cur="${slot.configuredMin || curDur}"
-           title="Klicken, um diese Wegezeit zu löschen (z.B. wenn du in der Uni bleibst oder online bist), zu verkürzen oder zu verlängern">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-          <span>🚶 <b>${timeRange}</b> · ${esc(slot.title)} (${curDur}m)</span>
-          <div style="display:flex;gap:4px" onclick="event.stopPropagation()">
-            <button class="btn btn-xs" data-action="buffer-adjust" data-date="${day.dateStr}" data-bufkey="${slot.bufferKey}" data-cur="${slot.configuredMin || curDur}" data-delta="-10" title="Wegezeit 10 Min. kürzer">-10m</button>
-            <button class="btn btn-xs" data-action="buffer-adjust" data-date="${day.dateStr}" data-bufkey="${slot.bufferKey}" data-cur="${slot.configuredMin || curDur}" data-delta="10" title="Wegezeit 10 Min. länger">+10m</button>
-            <button class="btn btn-xs btn-danger" data-action="buffer-delete" data-date="${day.dateStr}" data-bufkey="${slot.bufferKey}" title="Wegezeit löschen (0 Min.)">✕</button>
-          </div>
-        </div>
+           data-bufkey="${esc(slot.bufferKey)}"
+           data-bufkey2="${esc(slot.secondaryBufferKey || '')}"
+           data-lecid="${esc(slot.lectureId || '')}"
+           data-pos="${esc(slot.position || '')}"
+           data-cur="${slot.configuredMin || dur}"
+           title="${esc(t('transitTooltip', { min: dur }))}">
+        ${heightPx >= 15 ? `<span class="cal-subtle-label">${icon('route', 11)} ${dur}m</span>` : ''}
+      </div>
+    `;
+  }
+
+  if (slot.type === 'break') {
+    return `
+      <div class="cal-block type-break" style="${style}"
+           data-action="open-break-modal"
+           data-date="${day.dateStr}"
+           data-bkey="${esc(slot.breakKey)}"
+           data-cur="${dur}"
+           title="${esc(t('breakTooltip', { min: dur }))}">
+        ${heightPx >= 15 ? `<span class="cal-subtle-label">${icon('coffee', 11)} ${dur}m</span>` : ''}
+      </div>
+    `;
+  }
+
+  if (slot.type === 'meal') {
+    const label = slot.mealKey === 'dinner' ? t('dinnerShort') : t('lunchShort');
+    return `
+      <div class="cal-block type-meal" style="${style}"
+           data-action="open-day-modal"
+           data-date="${day.dateStr}"
+           data-focus="lunch"
+           title="${esc(t('mealTooltip', { title: slot.title, min: dur }))}">
+        ${heightPx >= 18 ? `<span class="cal-subtle-label">${icon('utensils', 11)} ${esc(label)}</span>` : ''}
       </div>
     `;
   }
@@ -977,719 +976,466 @@ function renderSlotItem(slot, day) {
   return '';
 }
 
-/* --- TAB 2: Aufgaben --- */
+function renderForegroundCalendarBlock(item, day) {
+  const { slot, vStart, vEnd, col, totalCols } = item;
+  const topPx = (vStart - CAL_START_MIN) * CAL_PX_PER_MIN;
+  const heightPx = Math.max(18, (vEnd - vStart) * CAL_PX_PER_MIN);
+  const isCompact = heightPx < 30;
+  const leftPct = (col / totalCols) * 100;
+  const widthPct = (1 / totalCols) * 100;
+  const posStyle = `top:${topPx}px;height:${heightPx}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)`;
 
-function renderTasksView() {
-  const todayStr = toDateStr(new Date());
-  const openTasks = S.tasks
-    .filter(t => !t.done && (UI.filterSubjectId === 'all' || t.subjectId === UI.filterSubjectId))
-    .sort((a, b) => (Number(b.relevance) || 3) - (Number(a.relevance) || 3));
-  const doneTasks = S.tasks.filter(t => t.done && (UI.filterSubjectId === 'all' || t.subjectId === UI.filterSubjectId));
+  if (slot.type === 'study') {
+    return `
+      <div class="cal-block type-study ${isCompact ? 'is-compact' : ''}"
+           style="${posStyle};--sl-c:${slot.color}"
+           data-block-type="study"
+           data-task-id="${esc(slot.taskId)}"
+           data-date="${day.dateStr}"
+           data-start="${slot.startMin}"
+           data-end="${slot.endMin}"
+           data-dur="${slot.durationMin}"
+           data-is-pinned="${slot.isPinned ? '1' : '0'}"
+           data-title="${esc(slot.title)}"
+           data-color="${esc(slot.color)}"
+           title="${esc(t('studyBlockTooltip', { title: slot.title, subject: slot.subjectName }))}">
+        <div class="cal-resize-handle cal-resize-top" data-resize-dir="top"></div>
+        <span class="cal-block-title">${slot.isPinned ? `<span class="cal-pin-icon">${icon('pin', 11)}</span>` : ''}${esc(slot.title)}</span>
+        <button class="cal-check-btn"
+                data-action="task-done"
+                data-id="${esc(slot.taskId)}"
+                title="${esc(t('markDone'))}"
+                aria-label="${esc(t('markDone'))}">${icon('check', 10)}</button>
+        <div class="cal-resize-handle cal-resize-bottom" data-resize-dir="bottom"></div>
+      </div>
+    `;
+  }
 
-  return `
-    <div class="two-col">
-      <section class="panel">
-        <div class="panel-head">
-          <h2>➕ Neue Aufgabe eintragen</h2>
-        </div>
-        ${S.subjects.length === 0 ? `
-          <div class="empty-box">
-            Bitte lege zuerst unter <b>„🏆 Fächer & CP“</b> mindestens ein Fach an, bevor du Aufgaben einträgst.
-          </div>
-        ` : `
-          <form id="quick-task-form" class="form-stack">
-            <div>
-              <label>Titel der Aufgabe</label>
-              <input type="text" name="title" placeholder="Titel" required autocomplete="off">
-            </div>
-            <div class="form-grid">
-              <div>
-                <label>Fach</label>
-                <select name="subjectId">
-                  ${S.subjects.map(s => `<option value="${s.id}">${esc(s.name)} (Basis #${s.baseRank})</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label>Arbeitsaufwand (Minuten)</label>
-                <input type="number" name="minutes" value="60" min="5" max="6000" step="5" required>
-              </div>
-            </div>
-            <div>
-              <label>Relevanz / Priorität dieser Aufgabe (5 = Sehr wichtig wird zuerst eingeplant!)</label>
-              <select name="relevance">
-                <option value="1">1 – Sehr gering (ganz am Ende)</option>
-                <option value="2">2 – Eher gering (z.B. Skript lesen)</option>
-                <option value="3" selected>3 – Normal (Standard-Aufgabe)</option>
-                <option value="4">4 – Wichtig</option>
-                <option value="5">5 – Sehr wichtig (höchste Priorität!)</option>
-              </select>
-            </div>
-            <div class="form-grid">
-              <div>
-                <label>Frist / Abgabe (optional)</label>
-                <input type="date" name="due">
-              </div>
-              <div>
-                <label>Gehört zu Test/Klausur (optional)</label>
-                <select name="testId" id="new-task-testid-sel">
-                  <option value="">– Allgemeine Aufgabe (sofort einplanen) –</option>
-                  ${S.tests.filter(t => t.date >= todayStr).map(t => `<option value="${t.id}">${esc(t.title)} (${formatDateNice(t.date)})</option>`).join('')}
-                </select>
-              </div>
-            </div>
-            <div id="new-task-wait-wrap" style="display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln)">
-              <input type="checkbox" id="new-task-wait-chk" name="waitForLeadWindow" style="width:16px;height:16px">
-              <label for="new-task-wait-chk" style="margin:0;cursor:pointer;color:var(--tx);font-weight:500">
-                Erst kurz vor der Prüfung im Vorbereitungs-Fenster starten (nicht sofort einplanen)
-              </label>
-            </div>
-            <button type="submit" class="btn btn-primary" style="width:100%">Aufgabe speichern & in den Plan einrechnen</button>
-          </form>
-        `}
-      </section>
+  if (slot.type === 'lecture') {
+    const isAttended = slot.attendanceStatus === 'attended';
+    return `
+      <div class="cal-block type-lecture ${isAttended ? 'is-attended' : ''} ${isCompact ? 'is-compact' : ''}"
+           style="${posStyle};--sl-c:${slot.color || '#64748b'}"
+           data-action="open-lecture-detail"
+           data-id="${esc(slot.lectureId)}"
+           data-date="${day.dateStr}"
+           title="${esc(t('lectureBlockTooltip', { title: slot.title, subject: slot.subjectName || t('typeLecture') }))}">
+        <span class="cal-block-title">${esc(slot.title)}</span>
+        <button class="cal-check-btn ${isAttended ? 'is-checked' : ''}"
+                data-action="lec-toggle-attend"
+                data-lecid="${esc(slot.lectureId)}"
+                data-date="${day.dateStr}"
+                title="${esc(isAttended ? t('unmarkAttended') : t('markAttended'))}"
+                aria-label="${esc(t('markAttended'))}">${icon('check', 10)}</button>
+      </div>
+    `;
+  }
 
-      <section class="panel">
-        <div class="panel-head">
-          <h2>📋 Aufgaben-Übersicht</h2>
-          <select id="filter-subj-sel" style="width:auto;padding:5px 10px">
-            <option value="all" ${UI.filterSubjectId === 'all' ? 'selected' : ''}>Alle Fächer</option>
-            ${S.subjects.map(s => `<option value="${s.id}" ${UI.filterSubjectId === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
-          </select>
-        </div>
+  if (slot.type === 'test') {
+    return `
+      <div class="cal-block type-test ${slot.isSubmissionDeadline ? 'is-deadline' : ''} ${isCompact ? 'is-compact' : ''}"
+           style="${posStyle};--sl-c:${slot.color || '#ef4444'}"
+           data-action="edit-test"
+           data-id="${esc(slot.testId)}"
+           title="${esc(t('testBlockTooltip', { title: slot.title }))}">
+        <span class="cal-block-title">${esc(slot.title)}</span>
+      </div>
+    `;
+  }
 
-        <h3 style="font-size:14px;color:var(--mu);margin:8px 0">Offene Aufgaben (${openTasks.length})</h3>
-        ${openTasks.length === 0 ? `<div class="empty-box">Keine offenen Aufgaben.</div>` : `
-          <div class="task-list">
-            ${openTasks.map(t => renderTaskCardCompact(t)).join('')}
-          </div>
-        `}
+  if (slot.type === 'event') {
+    return `
+      <div class="cal-block type-event ${isCompact ? 'is-compact' : ''}"
+           style="${posStyle};--sl-c:var(--purple)"
+           data-block-type="event"
+           data-event-id="${esc(slot.eventId)}"
+           data-date="${day.dateStr}"
+           data-start="${slot.startMin}"
+           data-end="${slot.endMin}"
+           data-title="${esc(slot.title)}"
+           data-action="edit-event"
+           data-id="${esc(slot.eventId)}"
+           title="${esc(t('eventBlockTooltip', { title: slot.title }))}">
+        <div class="cal-resize-handle cal-resize-top" data-resize-dir="top"></div>
+        <span class="cal-block-title">${esc(slot.title)}</span>
+        <div class="cal-resize-handle cal-resize-bottom" data-resize-dir="bottom"></div>
+      </div>
+    `;
+  }
 
-        <h3 style="font-size:14px;color:var(--mu);margin:20px 0 8px">Erledigte Aufgaben (${doneTasks.length})</h3>
-        ${doneTasks.length === 0 ? `<div class="empty-box">Noch keine erledigten Aufgaben.</div>` : `
-          <div class="task-list">
-            ${doneTasks.map(t => {
-              const subj = getSubject(t.subjectId);
-              const worked = t.workedMinutes ?? t.totalMinutes ?? 60;
-              return `
-                <div class="task-card done" style="--sc:${subj.color}">
-                  <div class="task-row1">
-                    <div class="task-title">${esc(t.title)}</div>
-                    <div style="display:flex;gap:6px">
-                      <button class="btn btn-sm" data-action="edit-task" data-id="${t.id}">✏️ Bearbeiten</button>
-                      <button class="btn btn-sm" data-action="task-reopen" data-id="${t.id}">↩ Wieder öffnen</button>
-                      <button class="btn btn-sm btn-danger" data-action="task-del" data-id="${t.id}">🗑</button>
-                    </div>
-                  </div>
-                  <div class="task-badges">
-                    <span class="badge badge-subj" style="--sc:${subj.color}"><i></i>${esc(subj.name)}</span>
-                    <span class="badge" style="color:var(--ok)">✓ ${formatDuration(worked)} auf Fach-Konto verbucht</span>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `}
-      </section>
-    </div>
-  `;
+  if (slot.type === 'freeblock') {
+    return `
+      <div class="cal-block type-freeblock ${isCompact ? 'is-compact' : ''}"
+           style="${posStyle};--sl-c:var(--teal)"
+           data-block-type="freeblock"
+           data-fbid="${esc(slot.freeBlockId)}"
+           data-date="${day.dateStr}"
+           data-start="${slot.startMin}"
+           data-end="${slot.endMin}"
+           data-title="${esc(slot.title)}"
+           data-action="open-freeblock-modal"
+           title="${esc(t('freeBlockTooltip', { title: slot.title }))}">
+        <div class="cal-resize-handle cal-resize-top" data-resize-dir="top"></div>
+        <span class="cal-block-title">${esc(slot.title)}</span>
+        <div class="cal-resize-handle cal-resize-bottom" data-resize-dir="bottom"></div>
+      </div>
+    `;
+  }
+
+  return '';
 }
 
-function renderTaskCardCompact(t) {
-  const todayStr = toDateStr(new Date());
-  const subj = getSubject(t.subjectId);
-  const doneMin = Number(t.workedMinutes) || 0;
-  const totalMin = Math.max(t.totalMinutes || 60, doneMin + t.remainingMinutes);
-  const pct = totalMin ? Math.min(100, Math.round((doneMin / totalMin) * 100)) : 0;
-  const elig = isTaskEligibleOnDate(t, todayStr, S);
-
-  return `
-    <div class="task-card" style="--sc:${subj.color}">
-      <div class="task-row1">
-        <div class="task-title">${esc(t.title)}</div>
-        <div style="display:flex;align-items:center;gap:6px">
-          <span class="badge">${formatDuration(t.remainingMinutes)} offen</span>
-          <button class="btn btn-sm" data-action="edit-task" data-id="${t.id}" title="Aufgabe bearbeiten">✏️ Bearbeiten</button>
-        </div>
-      </div>
-      <div class="task-badges">
-        <span class="badge badge-subj" style="--sc:${subj.color}"><i></i>${esc(subj.name)}</span>
-        <span class="badge">⭐ Rel: <b>${t.relevance || 3}/5</b></span>
-        ${t.due ? `<span class="badge">📅 Frist: ${formatDateNice(t.due)}</span>` : ''}
-        ${!elig.eligible ? `
-          <span class="badge" style="color:var(--warn);border-color:var(--warn)">⏸ ${esc(elig.reason)}</span>
-          ${elig.isLeadDeferred ? `<button class="btn btn-xs btn-primary" data-action="task-force-active" data-id="${t.id}">▶ Sofort einplanen</button>` : ''}
-        ` : `<span class="badge" style="color:var(--ok)">✓ Aktiv im Plan</span>`}
-      </div>
-
-      <div class="task-rel-row">
-        <label>Priorität / Relevanz:</label>
-        <select data-action="task-rel-change" data-id="${t.id}">
-          ${[1, 2, 3, 4, 5].map(r => `<option value="${r}" ${(Number(t.relevance) || 3) === r ? 'selected' : ''}>${RELEVANCE_LABELS[r]}</option>`).join('')}
-        </select>
-      </div>
-
-      ${doneMin > 0 ? `
-        <div class="progress-wrap" title="${pct}% erledigt (${formatDuration(doneMin)} bereits für ${subj.name} verbucht)">
-          <div class="progress-bar" style="width:${pct}%;--sc:${subj.color}"></div>
-        </div>
-      ` : ''}
-
-      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:2px">
-        <button class="btn btn-sm btn-ok" data-action="task-done" data-id="${t.id}">✓ Fertig</button>
-        <button class="btn btn-sm btn-warn" data-action="task-partial" data-id="${t.id}">⏱ Restzeit</button>
-        <button class="btn btn-sm" data-action="task-postpone-day" data-id="${t.id}">⏭ Später (+1T)</button>
-        <button class="btn btn-sm" data-action="task-postpone-week" data-id="${t.id}">📅 Nächste Woche</button>
-        ${t.notBefore ? `<button class="btn btn-sm" data-action="task-unpostpone" data-id="${t.id}">▶ Jetzt</button>` : ''}
-        <button class="btn btn-sm btn-danger" data-action="task-del" data-id="${t.id}">🗑</button>
-      </div>
-    </div>
-  `;
-}
-
-/* --- TAB 3: Fächer, Grund-Priorität & CP-Stundenkonto --- */
+/* --- TAB 3: Master-Detail Split-View für „Fächer“ --- */
 
 function renderSubjectsView() {
   const sortedSubjects = [...S.subjects].sort((a, b) => a.baseRank - b.baseRank);
-  const hoursPerCp = Number(S.settings.hoursPerCp) || 30;
+  const todayStr = toDateStr(new Date());
+
+  const formatCountdown = (dateStr) => {
+    const diff = daysBetween(todayStr, dateStr);
+    if (diff === 0) return t('today');
+    if (diff === 1) return t('tomorrow');
+    if (diff > 1) return t('inDays', { n: diff });
+    return t('daysAgo', { n: Math.abs(diff) });
+  };
+
+  if (sortedSubjects.length === 0) {
+    UI.selectedSubjectId = null;
+    return `
+      <section class="empty-box" style="max-width:520px;margin:24px auto">
+        ${esc(t('emptySubjects'))}
+      </section>
+    `;
+  }
+
+  let selIdx = sortedSubjects.findIndex(s => s.id === UI.selectedSubjectId);
+  if (selIdx < 0) {
+    selIdx = 0;
+    UI.selectedSubjectId = sortedSubjects[0].id;
+  }
+  const sel = sortedSubjects[selIdx];
+  const selAcc = computeSubjectHoursAccount(sel, S);
+  const selWorkedStr = formatHoursDecimal(selAcc.totalMinutes);
+  const selLecHrsStr = formatHoursDecimal(selAcc.lectureMinutes);
+  const selTaskHrsStr = formatHoursDecimal(selAcc.taskMinutes);
+  const selPct = selAcc.requiredHours > 0
+    ? Math.min(100, Math.round((selAcc.workedHours / selAcc.requiredHours) * 100))
+    : 100;
+
+  const exams = (S.tests || [])
+    .filter(x => x.subjectId === sel.id && x.type === 'exam' && x.date >= todayStr)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const testsAndSubs = (S.tests || [])
+    .filter(x => x.subjectId === sel.id && (x.type === 'bonus' || x.type === 'bonus_submission') && x.date >= todayStr)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const openTasks = (S.tasks || [])
+    .filter(x => x.subjectId === sel.id && !x.done && (Number(x.remainingMinutes) || 0) > 0)
+    .sort((a, b) => (Number(b.relevance) || 3) - (Number(a.relevance) || 3));
+
+  const hasAnyItems = exams.length > 0 || testsAndSubs.length > 0 || openTasks.length > 0;
 
   return `
-    <section class="panel" style="max-width:960px;margin:0 auto">
-      <div class="panel-head">
-        <h2>🏆 Fächer, Grund-Priorität & CP-Stundenkonto</h2>
-        <span class="badge">1 CP = ${hoursPerCp} Std. Aufwand</span>
-      </div>
-      <p style="font-size:13.5px;color:var(--mu);margin-top:0">
-        Hier legst du deine Fächer, deren <b>Grund-Reihenfolge</b> sowie die <b>Credit Points (CP)</b> fest.
-        Die Anzeige <b>Stunden: [bearbeitet]/[erforderlich]</b> summiert alle erledigten Aufgaben und besuchten Vorlesungen (<b style="color:var(--rd)">Rot</b> = unter Soll, <b style="color:var(--ok)">Grün</b> = Soll erreicht):
-      </p>
+    <section class="subjects-split">
+      <aside class="subjects-master" aria-label="${esc(t('navSubjects'))}">
+        ${sortedSubjects.map((s, idx) => {
+          const acc = computeSubjectHoursAccount(s, S);
+          const workedStr = formatHoursDecimal(acc.totalMinutes);
+          const isSelected = s.id === sel.id;
+          return `
+            <div class="subj-master-card ${isSelected ? 'is-selected' : ''}"
+                 style="--sc:${s.color}"
+                 data-action="select-subject"
+                 data-id="${esc(s.id)}"
+                 role="button"
+                 aria-pressed="${isSelected}">
+              <div class="subj-master-left">
+                <span class="subj-rank-badge">#${idx + 1}</span>
+                <span class="subj-master-name">${esc(s.name)}</span>
+              </div>
+              <div class="subj-master-right">
+                <span class="subj-acc-cp">${acc.cp} CP</span>
+                <span class="subj-hours-badge ${acc.isGoalMet ? 'is-ok' : 'is-under'}">
+                  ${workedStr} / ${acc.requiredHours} ${esc(t('hoursUnit'))}
+                </span>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </aside>
 
-      <form id="add-subject-form" class="form-grid" style="align-items:end;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--ln)">
-        <div>
-          <label>Fach hinzufügen</label>
-          <input type="text" name="name" placeholder="Fachname" required>
-        </div>
-        <div>
-          <label>Credit Points (CP)</label>
-          <input type="number" name="cp" value="6" min="1" max="30" step="0.5">
-        </div>
-        <div style="display:flex;gap:8px;align-items:flex-end">
-          <div>
-            <label>Farbe</label>
-            <input type="color" name="color" value="#3b82f6" style="width:42px;height:36px;padding:2px;border-radius:8px;border:1px solid var(--ln)">
+      <div class="subjects-detail" style="--sc:${sel.color}">
+        <div class="subj-detail-head">
+          <div class="subj-detail-title-wrap">
+            <span class="subj-detail-swatch" style="--sc:${sel.color}"></span>
+            <h2 class="subj-detail-title">${esc(sel.name)}</h2>
+            <span class="subj-rank-badge">#${selIdx + 1}</span>
+            <span class="subj-acc-cp">${selAcc.cp} CP</span>
           </div>
-          <button type="submit" class="btn btn-primary" style="flex:1">+ Fach anlegen</button>
+          <div class="subj-detail-btns">
+            <button class="btn btn-sm btn-primary"
+                    data-action="open-subject-create-modal"
+                    data-subject-id="${esc(sel.id)}"
+                    title="${esc(t('titleNewForSubject'))}">
+              ${icon('plus', 14)} ${esc(t('btnNewForSubject'))}
+            </button>
+            <button class="btn btn-sm" data-action="subj-up" data-id="${esc(sel.id)}" ${selIdx === 0 ? 'disabled' : ''} title="${esc(t('btnMoveUp'))}">${icon('arrowUp', 13)} ${esc(t('btnMoveUp'))}</button>
+            <button class="btn btn-sm" data-action="subj-down" data-id="${esc(sel.id)}" ${selIdx === sortedSubjects.length - 1 ? 'disabled' : ''} title="${esc(t('btnMoveDown'))}">${icon('arrowDown', 13)} ${esc(t('btnMoveDown'))}</button>
+            <button class="btn btn-sm" data-action="edit-subject" data-id="${esc(sel.id)}" title="${esc(t('btnEdit'))}">${icon('edit', 13)} ${esc(t('btnEdit'))}</button>
+            <button class="btn btn-sm btn-danger" data-action="subj-del" data-id="${esc(sel.id)}" title="${esc(t('btnDelete'))}">${icon('trash', 13)} ${esc(t('btnDelete'))}</button>
+          </div>
         </div>
-      </form>
 
-      ${sortedSubjects.length === 0 ? `<div class="empty-box">Noch keine Fächer eingetragen. Füge oben deine Fächer hinzu.</div>` : `
-        <div class="task-list">
-          ${sortedSubjects.map((s, idx) => {
-            const acc = computeSubjectHoursAccount(s, S);
-            const workedStr = formatHoursDecimal(acc.totalMinutes);
-            const taskHrsStr = formatHoursDecimal(acc.taskMinutes);
-            const lecHrsStr = formatHoursDecimal(acc.lectureMinutes);
-            const statusColor = acc.isGoalMet ? 'var(--ok)' : 'var(--rd)';
-            const statusBg = acc.isGoalMet ? 'var(--ok-soft)' : 'var(--rd-soft)';
+        <div class="subj-progress-card">
+          <div class="subj-progress-top">
+            <span class="subj-progress-label">${esc(t('hoursAccount'))}</span>
+            <div class="subj-progress-val">
+              <span style="color:${selAcc.isGoalMet ? 'var(--ok)' : 'var(--rd)'}">${selWorkedStr} / ${selAcc.requiredHours} ${esc(t('hoursUnit'))}</span>
+              <span class="badge">${selPct}%</span>
+            </div>
+          </div>
+          <div class="subj-progress-track">
+            <div class="subj-progress-fill ${selAcc.isGoalMet ? 'is-ok' : ''}" style="width:${selPct}%;--sc:${sel.color}"></div>
+          </div>
+          <div class="subj-progress-sub">
+            <span>${esc(t('hoursBreakdown', { lec: selLecHrsStr, task: selTaskHrsStr }))}</span>
+            <span>${esc(t('hoursGoalInfo', { cp: selAcc.cp, perCp: selAcc.hoursPerCp }))}</span>
+          </div>
+        </div>
 
-            return `
-              <div class="subj-item" style="--sc:${s.color};flex-direction:column;align-items:stretch;gap:10px">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-                  <div style="display:flex;align-items:center;gap:10px">
-                    <span class="badge" style="background:${s.color};color:#fff;border:none;font-weight:700">#${idx + 1}</span>
-                    <input type="color" value="${s.color}" data-action="subj-color" data-id="${s.id}" style="width:26px;height:26px;border:0;padding:0;background:none;cursor:pointer">
-                    <b style="font-size:15.5px">${esc(s.name)}</b>
-                  </div>
-
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                    <button class="btn btn-sm" data-action="edit-subject" data-id="${s.id}">✏️ Bearbeiten</button>
-                    <button class="btn btn-sm" data-action="subj-up" data-id="${s.id}" ${idx === 0 ? 'disabled' : ''}>↑ Höher</button>
-                    <button class="btn btn-sm" data-action="subj-down" data-id="${s.id}" ${idx === sortedSubjects.length - 1 ? 'disabled' : ''}>↓ Tiefer</button>
-                    <button class="btn btn-sm btn-danger" data-action="subj-del" data-id="${s.id}" title="Fach löschen">🗑</button>
-                  </div>
-                </div>
-
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--ln)">
-                  <div style="display:flex;align-items:center;gap:8px">
-                    <label style="margin:0;font-size:12.5px">Credit Points (CP):</label>
-                    <input type="number" value="${acc.cp}" min="1" max="30" step="0.5"
-                           data-action="subj-cp" data-id="${s.id}"
-                           style="width:74px;padding:4px 8px;font-size:13px;font-weight:700">
-                  </div>
-
-                  <div style="text-align:right">
-                    <span style="display:inline-block;padding:5px 12px;border-radius:8px;font-weight:800;font-size:14px;color:${statusColor};background:${statusBg};border:1px solid ${statusColor}">
-                      Stunden: ${workedStr}/${acc.requiredHours}
-                    </span>
-                    <div style="font-size:11.5px;color:var(--mu);margin-top:3px">
-                      (${lecHrsStr} Std. besuchte Vorlesungen + ${taskHrsStr} Std. bearbeitete Aufgaben)
+        <div class="subj-detail-groups">
+          ${!hasAnyItems ? `
+            <div class="subj-empty-hint">${esc(t('emptySubjectItems'))}</div>
+          ` : `
+            ${exams.length > 0 ? `
+              <div class="subj-group">
+                <div class="subj-group-title">${esc(t('groupExams'))}</div>
+                ${exams.map(item => `
+                  <div class="subj-entry-row kind-exam" data-action="edit-test" data-id="${esc(item.id)}" title="${esc(t('clickToEdit'))}">
+                    <div class="subj-entry-main">
+                      <span class="subj-type-pill pill-exam">${esc(t('badgeExam'))}</span>
+                      <span class="subj-entry-title">${esc(item.title)}</span>
+                    </div>
+                    <div class="subj-entry-meta">
+                      <span>${formatDateNice(item.date)}${item.start ? ` · ${esc(item.start)}` : ''}</span>
+                      <span class="badge" style="color:var(--rd);border-color:color-mix(in srgb,var(--rd) 40%,transparent)">${esc(formatCountdown(item.date))}</span>
                     </div>
                   </div>
-                </div>
+                `).join('')}
               </div>
-            `;
-          }).join('')}
+            ` : ''}
+
+            ${testsAndSubs.length > 0 ? `
+              <div class="subj-group">
+                <div class="subj-group-title">${esc(t('groupTestsSubs'))}</div>
+                ${testsAndSubs.map(item => {
+                  const isSub = item.type === 'bonus_submission';
+                  return `
+                    <div class="subj-entry-row ${isSub ? 'kind-submission' : 'kind-bonus'}" data-action="edit-test" data-id="${esc(item.id)}" title="${esc(t('clickToEdit'))}">
+                      <div class="subj-entry-main">
+                        <span class="subj-type-pill ${isSub ? 'pill-submission' : 'pill-bonus'}">${esc(isSub ? t('badgeAssignment') : t('badgeBonus'))}</span>
+                        <span class="subj-entry-title">${esc(item.title)}</span>
+                      </div>
+                      <div class="subj-entry-meta">
+                        <span>${formatDateNice(item.date)}${item.start ? ` · ${esc(item.start)}` : ''}</span>
+                        <span class="badge">${esc(formatCountdown(item.date))}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+
+            ${openTasks.length > 0 ? `
+              <div class="subj-group">
+                <div class="subj-group-title">${esc(t('groupOpenTasks'))}</div>
+                ${openTasks.map(item => `
+                  <div class="subj-entry-row kind-task" style="--sc:${sel.color}" data-action="edit-task" data-id="${esc(item.id)}" title="${esc(t('clickToEdit'))}">
+                    <div class="subj-entry-main">
+                      <span class="subj-type-pill pill-task" style="--sc:${sel.color}">${esc(t('badgeTask'))}</span>
+                      <span class="subj-entry-title">${item.pinnedSlot ? `<span class="cal-pin-icon">${icon('pin', 12)}</span>` : ''}${esc(item.title)}</span>
+                    </div>
+                    <div class="subj-entry-meta">
+                      <span class="badge">${esc(t('relShort', { n: item.relevance || 3 }))}</span>
+                      <span class="badge">${formatDuration(item.remainingMinutes)}</span>
+                      ${item.due ? `<span>${esc(t('duePrefix', { date: formatDateNice(item.due) }))}</span>` : ''}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          `}
         </div>
-      `}
+      </div>
     </section>
   `;
 }
 
-/* --- TAB 4: Bonuspunkte-Tests, Wochen-Abgaben & Klausuren --- */
-
-function renderTestsView() {
-  const todayStr = toDateStr(new Date());
-  const sortedTests = [...S.tests].sort((a, b) => a.date.localeCompare(b.date));
-
-  return `
-    <div class="two-col">
-      <section class="panel">
-        <div class="panel-head">
-          <h2>🎯 Test, Wochen-Abgabe oder Klausur eintragen</h2>
-        </div>
-        ${S.subjects.length === 0 ? `
-          <div class="empty-box">Bitte lege zuerst unter <b>„🏆 Fächer & CP“</b> deine Fächer an.</div>
-        ` : `
-          <form id="add-test-form" class="form-stack">
-            <div class="form-grid">
-              <div>
-                <label>Art der Prüfung / Abgabe</label>
-                <select name="type" id="test-type-sel">
-                  <option value="bonus">Bonuspunkte-Test (feste Prüfungszeit)</option>
-                  <option value="bonus_submission">Bonuspunkte-Abgabe / Wochenaufgabe (Frist)</option>
-                  <option value="exam">Klausur</option>
-                </select>
-              </div>
-              <div>
-                <label>Fach</label>
-                <select name="subjectId">
-                  ${S.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label>Bezeichnung</label>
-              <input type="text" name="title" placeholder="Bezeichnung" required>
-            </div>
-
-            <div class="form-grid">
-              <div>
-                <label>Datum (Prüfungstag bzw. Abgabefrist)</label>
-                <input type="date" name="date" value="${addDays(todayStr, 7)}" required>
-              </div>
-              <div>
-                <label>Uhrzeit (Beginn bzw. Abgabeschluss)</label>
-                <input type="time" name="start" value="10:00" required>
-              </div>
-              <div id="test-dur-wrap">
-                <label>Prüfungsdauer vor Ort (Min.)</label>
-                <input type="number" name="durationMin" value="45" min="0" max="600" step="5">
-              </div>
-            </div>
-
-            <div class="form-grid">
-              <div>
-                <label>Relevanz (1 = gering, 5 = extrem wichtig)</label>
-                <select name="relevance">
-                  <option value="1">1 – Gering</option>
-                  <option value="2">2 – Eher gering</option>
-                  <option value="3" selected>3 – Mittel</option>
-                  <option value="4">4 – Wichtig</option>
-                  <option value="5">5 – Sehr wichtig</option>
-                </select>
-              </div>
-              <div>
-                <label>Schwierigkeit (1 = leicht, 5 = sehr schwer)</label>
-                <select name="difficulty">
-                  <option value="1">1 – Sehr leicht</option>
-                  <option value="2">2 – Eher leicht</option>
-                  <option value="3" selected>3 – Mittel</option>
-                  <option value="4">4 – Schwer</option>
-                  <option value="5">5 – Sehr schwer</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-grid">
-              <div>
-                <label>Arbeits-/Vorbereitungsaufwand in STUNDEN</label>
-                <input type="number" name="prepHours" value="3" min="0" max="300" step="0.5">
-              </div>
-              <div>
-                <label>Frühestens im Plan starten (Tage vorher)</label>
-                <input type="number" name="leadDays" id="test-leaddays-inp" value="7" min="1" max="120" step="1">
-              </div>
-            </div>
-
-            <button type="submit" class="btn btn-primary">Prüfung / Abgabe speichern & Plan berechnen</button>
-          </form>
-        `}
-      </section>
-
-      <section class="panel">
-        <div class="panel-head">
-          <h2>📅 Eingetragene Tests, Abgaben & Klausuren (${sortedTests.length})</h2>
-        </div>
-        ${sortedTests.length === 0 ? `<div class="empty-box">Noch keine Tests oder Klausuren eingetragen.</div>` : `
-          <div class="task-list">
-            ${sortedTests.map(t => {
-              const subj = getSubject(t.subjectId);
-              const dLeft = daysBetween(todayStr, t.date);
-              const leadDays = getTestLeadDays(t, S.settings);
-              const isWaiting = dLeft > leadDays;
-              const startPrepDate = addDays(t.date, -leadDays);
-              const dLabel = dLeft < 0 ? `Vor ${Math.abs(dLeft)} Tag(en)` : dLeft === 0 ? 'HEUTE!' : dLeft === 1 ? 'MORGEN!' : `In ${dLeft} Tagen`;
-
-              const linkedPrepTask = S.tasks.find(x => x.testId === t.id && shouldTaskWaitForLeadWindow(x));
-              const prepMinRemaining = linkedPrepTask ? linkedPrepTask.remainingMinutes : 0;
-
-              const typeBadge = t.type === 'exam'
-                ? `<span class="badge" style="background:var(--rd);color:#fff;border:none">KLAUSUR</span>`
-                : t.type === 'bonus_submission'
-                  ? `<span class="badge" style="background:var(--ac);color:#fff;border:none">WOCHEN-ABGABE</span>`
-                  : `<span class="badge" style="background:var(--warn);color:#fff;border:none">BONUS-TEST</span>`;
-
-              return `
-                <div class="task-card" style="--sc:${subj.color}">
-                  <div class="task-row1">
-                    <div>
-                      ${typeBadge}
-                      <b style="margin-left:6px;font-size:14.5px">${esc(t.title)}</b>
-                    </div>
-                    <div style="display:flex;gap:6px">
-                      <button class="btn btn-sm" data-action="edit-test" data-id="${t.id}">✏️ Bearbeiten</button>
-                      <button class="btn btn-sm btn-danger" data-action="test-del" data-id="${t.id}">🗑</button>
-                    </div>
-                  </div>
-                  <div class="task-badges">
-                    <span class="badge badge-subj" style="--sc:${subj.color}"><i></i>${esc(subj.name)}</span>
-                    <span class="badge">📅 ${formatDateLong(t.date)} · ${esc(t.start || '10:00')} Uhr (${dLabel})</span>
-                    <span class="badge">⚡ Relevanz: <b>${t.relevance}/5</b></span>
-                    <span class="badge">🧠 Schwierigkeit: <b>${t.difficulty}/5</b></span>
-                    ${prepMinRemaining > 0 ? `<span class="badge">⏱ Aufwand offen: <b>${formatDuration(prepMinRemaining)}</b></span>` : ''}
-                  </div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:4px;font-size:12px">
-                    <div>
-                      ${isWaiting
-                        ? `<span style="color:var(--mu)">⏸ Startet erst <b>${leadDays} Tage vorher</b> (ab ${formatDateNice(startPrepDate)})</span>`
-                        : `<span style="color:var(--ok);font-weight:600">🔥 Aktiv im Planungsfenster (≤ ${leadDays} Tage vor Termin)</span>`
-                      }
-                    </div>
-                    <div style="display:flex;align-items:center;gap:5px">
-                      <span>Vorlauf (Tage):</span>
-                      <input type="number" value="${leadDays}" min="1" max="120" step="1"
-                             data-action="test-leaddays-change" data-id="${t.id}"
-                             style="width:64px;padding:3px 6px;font-size:12px">
-                    </div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `}
-      </section>
-    </div>
-  `;
-}
-
-/* --- TAB 5: Vorlesungen & Außer-Haus-Termine / Urlaub --- */
-
-function renderScheduleView() {
-  const sortedLectures = [...S.lectures].sort((a, b) => (a.weekday - b.weekday) || a.start.localeCompare(b.start));
-  const sortedEvents = [...S.events].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
-
-  return `
-    <div class="two-col">
-      <section class="panel">
-        <div class="panel-head">
-          <h2>🏛️ Wöchentliche Vorlesungen & Übungen</h2>
-        </div>
-        ${S.subjects.length === 0 ? `
-          <div class="empty-box">Bitte lege zuerst unter <b>„🏆 Fächer & CP“</b> deine Fächer an.</div>
-        ` : `
-          <form id="add-lecture-form" class="form-stack" style="margin-bottom:18px">
-            <div class="form-grid">
-              <div>
-                <label>Zugehöriges Fach</label>
-                <select name="subjectId">
-                  ${S.subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label>Bezeichnung</label>
-                <input type="text" name="title" placeholder="Bezeichnung" required>
-              </div>
-            </div>
-            <div class="form-grid">
-              <div>
-                <label>Wochentag</label>
-                <select name="weekday">
-                  ${[1, 2, 3, 4, 5, 6].map(w => `<option value="${w}">${WEEKDAY_NAMES[w]}</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label>Startzeit</label>
-                <input type="time" name="start" value="09:45" required>
-              </div>
-              <div>
-                <label>Endzeit</label>
-                <input type="time" name="end" value="11:15" required>
-              </div>
-              <div>
-                <label>Raum / Ort (optional)</label>
-                <input type="text" name="room" placeholder="Raum oder Online">
-              </div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln)">
-              <input type="checkbox" id="lec-online-chk" name="isOnline" style="width:17px;height:17px">
-              <label for="lec-online-chk" style="margin:0;cursor:pointer;color:var(--tx);font-weight:600">
-                💻 Online-Veranstaltung / Keine Wegezeit nötig (0 Min. vor & nach Termin)
-              </label>
-            </div>
-            <button type="submit" class="btn btn-primary">+ Vorlesung hinzufügen</button>
-          </form>
-        `}
-
-        <div class="task-list">
-          ${sortedLectures.length === 0 ? `<div class="empty-box">Noch keine Vorlesungen eingetragen.</div>` : sortedLectures.map(l => {
-            const subj = getSubject(l.subjectId);
-            const online = isLectureOnline(l);
-            const tBefore = online ? 0 : (l.transitBeforeMin ?? S.settings.transitBufferMin ?? 20);
-            const tAfter  = online ? 0 : (l.transitAfterMin ?? S.settings.transitBufferMin ?? 20);
-            return `
-              <div class="subj-item" style="--sc:${subj.color};flex-wrap:wrap">
-                <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
-                  <div>
-                    <b>${WEEKDAY_SHORT[l.weekday]} · ${esc(l.start)} – ${esc(l.end)} Uhr</b>: ${esc(l.title)}
-                    ${l.room ? `<span style="color:var(--mu);font-size:12.5px"> (${esc(l.room)})</span>` : ''}
-                  </div>
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                    <span class="badge badge-subj" style="--sc:${subj.color}"><i></i>${esc(subj.name)}</span>
-                    ${online
-                      ? `<span class="badge" style="color:var(--teal);border-color:var(--teal)">💻 Online (keine Wegezeit)</span>`
-                      : `<span class="badge">🚶 Wegezeit: ${tBefore}m vorher / ${tAfter}m nachher</span>`
-                    }
-                  </div>
-                </div>
-                <div style="display:flex;gap:6px;align-items:center">
-                  <button class="btn btn-sm" data-action="edit-lecture" data-id="${l.id}">✏️ Bearbeiten</button>
-                  <button class="btn btn-sm btn-danger" data-action="lec-del" data-id="${l.id}">🗑</button>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-head">
-          <h2>🏖️ Außer-Haus-Termine, Freizeit & Urlaub</h2>
-        </div>
-        <form id="add-event-form" class="form-stack" style="margin-bottom:18px">
-          <div>
-            <label>Bezeichnung</label>
-            <input type="text" name="title" placeholder="Termin" required>
-          </div>
-          <div class="form-grid">
-            <div>
-              <label>Datum (Von)</label>
-              <input type="date" name="startDate" value="${toDateStr(new Date())}" required>
-            </div>
-            <div>
-              <label>Bis Datum</label>
-              <input type="date" name="endDate" value="${toDateStr(new Date())}">
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;margin:2px 0">
-            <input type="checkbox" id="ev-allday-chk" name="allDay" style="width:17px;height:17px">
-            <label for="ev-allday-chk" style="margin:0;cursor:pointer;color:var(--tx)">Ganztägig</label>
-          </div>
-          <div class="form-grid" id="ev-time-row">
-            <div>
-              <label>Von Uhrzeit</label>
-              <input type="time" name="start" value="17:00">
-            </div>
-            <div>
-              <label>Bis Uhrzeit</label>
-              <input type="time" name="end" value="19:30">
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;margin:2px 0">
-            <input type="checkbox" id="ev-notransit-chk" name="noTransit" style="width:17px;height:17px">
-            <label for="ev-notransit-chk" style="margin:0;cursor:pointer;color:var(--tx)">Ohne Wegezeit (zuhause / Freizeitblock)</label>
-          </div>
-          <button type="submit" class="btn btn-primary">+ Termin eintragen</button>
-        </form>
-
-        <div class="task-list">
-          ${sortedEvents.length === 0 ? `<div class="empty-box">Noch keine Außer-Haus-Termine eingetragen.</div>` : sortedEvents.map(ev => `
-            <div class="subj-item" style="--sc:var(--purple)">
-              <div>
-                <b>${esc(ev.title)}</b><br>
-                <span style="font-size:12.5px;color:var(--mu)">
-                  ${formatDateNice(ev.startDate)}${ev.endDate && ev.endDate !== ev.startDate ? ' bis ' + formatDateNice(ev.endDate) : ''}
-                  · ${ev.allDay ? 'Ganztägig' : `${esc(ev.start)} – ${esc(ev.end)} Uhr`}
-                  ${ev.needsTransit === false ? ' · (ohne Wegezeit)' : ''}
-                </span>
-              </div>
-              <div style="display:flex;gap:6px">
-                <button class="btn btn-sm" data-action="edit-event" data-id="${ev.id}">✏️ Bearbeiten</button>
-                <button class="btn btn-sm btn-danger" data-action="ev-del" data-id="${ev.id}">🗑</button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      </section>
-    </div>
-  `;
-}
-
-/* --- TAB 6: Pausen, CP-Faktor & Account-Verwaltung --- */
+/* --- TAB 6: Einstellungen, Pausen, CP-Faktor & Account --- */
 
 function renderSettingsView() {
   const st = S.settings;
+  const lang = getLang();
   const localReg = getLocalUsersRegistry();
   const allUserMap = new Map();
 
   for (const [k, v] of Object.entries(localReg)) {
-    allUserMap.set(k, { key: k, username: v.username || k, source: 'Lokal / users.json' });
+    allUserMap.set(k, { key: k, username: v.username || k, source: t('sourceLocal') });
   }
   for (const u of SERVER_USERS_LIST) {
-    allUserMap.set(u.key, { key: u.key, username: u.username || u.key, source: 'Netlify Server' });
+    allUserMap.set(u.key, { key: u.key, username: u.username || u.key, source: t('sourceServer') });
   }
   const allAccounts = Array.from(allUserMap.values());
 
   return `
-    <div class="two-col">
-      <section class="panel">
-        <div class="panel-head">
-          <h2>⚙️ Tagesrhythmus, Pausen & Credit Points (CP)</h2>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <!-- Sprach-Umschalter ganz oben in den Einstellungen -->
+      <section class="panel" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:10px">
+          ${icon('globe', 18)}
+          <div>
+            <h2 style="margin:0;font-size:15.5px">${esc(t('settingsLangTitle'))}</h2>
+            <div style="font-size:12.5px;color:var(--mu)">${esc(t('settingsLangDesc'))}</div>
+          </div>
         </div>
-        <form id="settings-form" class="form-stack">
-          <div class="form-grid">
-            <div>
-              <label>Stunden Aufwand pro 1 CP (Standard: 30)</label>
-              <input type="number" name="hoursPerCp" value="${st.hoursPerCp ?? 30}" min="10" max="60" step="1">
-            </div>
-            <div>
-              <label>Klausur-Vorlaufzeit (Tage vor Klausur)</label>
-              <input type="number" name="examPrepLeadDays" value="${st.examPrepLeadDays ?? 14}" min="3" max="90" step="1">
-            </div>
-            <div>
-              <label>Bonustest-Vorlaufzeit (Tage vorher)</label>
-              <input type="number" name="bonusPrepLeadDays" value="${st.bonusPrepLeadDays ?? 7}" min="1" max="30" step="1">
-            </div>
-          </div>
-
-          <div class="form-grid">
-            <div>
-              <label>Normaler Tagesstart</label>
-              <input type="time" name="dayStart" value="${esc(st.dayStart)}">
-            </div>
-            <div>
-              <label>Normales Tagesende (Feierabend)</label>
-              <input type="time" name="dayEnd" value="${esc(st.dayEnd)}">
-            </div>
-            <div>
-              <label>Ausnahme-Limit vor Tests (Nachtruhe ab)</label>
-              <input type="time" name="crunchEnd" value="${esc(st.crunchEnd)}">
-            </div>
-          </div>
-
-          <div class="form-grid">
-            <div>
-              <label>Normales max. Lernpensum / Tag (Min.)</label>
-              <input type="number" name="maxDailyStudyMin" value="${st.maxDailyStudyMin}" min="60" max="600" step="15">
-            </div>
-            <div>
-              <label>Max. Länge pro Lernblock (Min.)</label>
-              <input type="number" name="maxBlockMin" value="${st.maxBlockMin}" min="25" max="120" step="5">
-            </div>
-          </div>
-
-          <div class="form-grid">
-            <div>
-              <label>Kurze Pause zwischen Blöcken (Min.)</label>
-              <input type="number" name="minBreakMin" value="${st.minBreakMin}" min="0" max="45" step="5">
-            </div>
-            <div>
-              <label>Große Pause nach 2 Blöcken (Min.)</label>
-              <input type="number" name="longBreakMin" value="${st.longBreakMin}" min="0" max="60" step="5">
-            </div>
-            <div>
-              <label>Standard-Wegezeit Präsenz-Vorlesung (Min.)</label>
-              <input type="number" name="transitBufferMin" value="${st.transitBufferMin}" min="0" max="60" step="5">
-            </div>
-          </div>
-
-          <div class="form-grid">
-            <div>
-              <label>Standard Essens- & Nachmittagspause (Min.)</label>
-              <input type="number" name="afternoonBreakMin" value="${st.afternoonBreakMin}" min="0" max="120" step="15">
-            </div>
-            <div>
-              <label>Automatische Abendessenspause (Min.)</label>
-              <input type="number" name="dinnerBreakMin" value="${st.dinnerBreakMin}" min="0" max="90" step="15">
-            </div>
-            <div>
-              <label>Planungs-Horizont (Tage)</label>
-              <input type="number" name="horizonDays" value="${st.horizonDays}" min="7" max="14" step="1">
-            </div>
-          </div>
-
-          <button type="submit" class="btn btn-primary">Einstellungen speichern & Plan neu berechnen</button>
-        </form>
+        <div class="lang-switch" role="group" aria-label="${esc(t('settingsLangTitle'))}">
+          <button type="button" class="lang-btn ${lang === 'en' ? 'active' : ''}" data-action="set-lang" data-lang="en">English</button>
+          <button type="button" class="lang-btn ${lang === 'de' ? 'active' : ''}" data-action="set-lang" data-lang="de">Deutsch</button>
+        </div>
       </section>
 
-      <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="two-col">
         <section class="panel">
           <div class="panel-head">
-            <h2>🔐 Benutzerkonto & Geräte-Sync</h2>
-            <button class="btn btn-sm btn-danger" data-action="logout">Abmelden</button>
+            <h2>${esc(t('settingsScheduleTitle'))}</h2>
           </div>
-          <p style="font-size:13px;color:var(--mu);margin-top:0">
-            Eingeloggt als: <b>${esc(SESSION.username)}</b><br>
-            Status: <b>${UI.netlifyAvailable ? '☁️ Netlify Server-Datenbank verbunden (automatischer Sync zwischen Mac & Handy)' : '📁 Lokaler / users.json Modus'}</b>
-          </p>
-
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-            <button class="btn btn-primary" data-action="export-users-json">
-              🔑 users.json herunterladen (Account + Plan für GitHub)
-            </button>
-            <button class="btn" data-action="export-json">
-              💾 Plan-Backup exportieren
-            </button>
-            <label class="btn" style="margin:0;cursor:pointer">
-              📂 Plan-Backup importieren
-              <input type="file" id="import-json-inp" accept=".json" style="display:none">
-            </label>
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="panel-head">
-            <h2>👥 Gespeicherte Accounts verwalten (${allAccounts.length})</h2>
-          </div>
-          ${allAccounts.length === 0 ? `<div class="empty-box">Keine Accounts gefunden.</div>` : `
-            <div class="task-list" style="margin-bottom:14px">
-              ${allAccounts.map(acc => `
-                <div class="subj-item" style="--sc:var(--ac)">
-                  <div>
-                    <b>${esc(acc.username)}</b>
-                    <span style="font-size:11.5px;color:var(--mu);margin-left:6px">(${esc(acc.source)})</span>
-                  </div>
-                  <button class="btn btn-sm btn-danger" data-action="delete-account" data-user="${esc(acc.key)}">
-                    🗑 Account löschen
-                  </button>
-                </div>
-              `).join('')}
+          <form id="settings-form" class="form-stack" novalidate>
+            <div class="form-grid">
+              <div>
+                <label>${esc(t('hoursPerCpLbl'))}</label>
+                <input type="number" name="hoursPerCp" value="${st.hoursPerCp ?? 30}" min="10" max="60" step="1">
+              </div>
+              <div>
+                <label>${esc(t('examLeadLbl'))}</label>
+                <input type="number" name="examPrepLeadDays" value="${st.examPrepLeadDays ?? 14}" min="3" max="90" step="1">
+              </div>
+              <div>
+                <label>${esc(t('bonusLeadLbl'))}</label>
+                <input type="number" name="bonusPrepLeadDays" value="${st.bonusPrepLeadDays ?? 7}" min="1" max="30" step="1">
+              </div>
             </div>
-          `}
 
-          <button class="btn btn-danger" data-action="reset-all" style="width:100%">
-            🗑 Alle Plan-Daten des aktuellen Accounts leeren
-          </button>
+            <div class="form-grid">
+              <div>
+                <label>${esc(t('dayStartLbl'))}</label>
+                <input type="time" name="dayStart" value="${esc(st.dayStart)}">
+              </div>
+              <div>
+                <label>${esc(t('dayEndLbl'))}</label>
+                <input type="time" name="dayEnd" value="${esc(st.dayEnd)}">
+              </div>
+              <div>
+                <label>${esc(t('crunchEndLbl'))}</label>
+                <input type="time" name="crunchEnd" value="${esc(st.crunchEnd)}">
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div>
+                <label>${esc(t('maxDailyStudyLbl'))}</label>
+                <input type="number" name="maxDailyStudyMin" value="${st.maxDailyStudyMin}" min="60" max="600" step="1">
+              </div>
+              <div>
+                <label>${esc(t('maxBlockMinLbl'))}</label>
+                <input type="number" name="maxBlockMin" value="${st.maxBlockMin}" min="25" max="120" step="1">
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div>
+                <label>${esc(t('minBreakLbl'))}</label>
+                <input type="number" name="minBreakMin" value="${st.minBreakMin}" min="0" max="45" step="1">
+              </div>
+              <div>
+                <label>${esc(t('longBreakLbl'))}</label>
+                <input type="number" name="longBreakMin" value="${st.longBreakMin}" min="0" max="60" step="1">
+              </div>
+              <div>
+                <label>${esc(t('transitDefaultLbl'))}</label>
+                <input type="number" name="transitBufferMin" value="${st.transitBufferMin}" min="0" max="60" step="1">
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div>
+                <label>${esc(t('lunchDefaultLbl'))}</label>
+                <input type="number" name="afternoonBreakMin" value="${st.afternoonBreakMin}" min="0" max="120" step="1">
+              </div>
+              <div>
+                <label>${esc(t('dinnerDefaultLbl'))}</label>
+                <input type="number" name="dinnerBreakMin" value="${st.dinnerBreakMin}" min="0" max="90" step="1">
+              </div>
+              <div>
+                <label>${esc(t('horizonLbl'))}</label>
+                <input type="number" name="horizonDays" value="${st.horizonDays}" min="7" max="14" step="1">
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">${esc(t('btnSaveSettings'))}</button>
+          </form>
         </section>
+
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>${esc(t('accountTitle'))}</h2>
+              <button class="btn btn-sm btn-danger" data-action="logout">${icon('logout', 13)} ${esc(t('btnLogout'))}</button>
+            </div>
+            <p style="font-size:13px;color:var(--mu);margin-top:0">
+              ${esc(t('signedInAs'))} <b>${esc(SESSION.username)}</b><br>
+              ${esc(t('syncStatus'))} <b>${esc(UI.netlifyAvailable ? t('syncServerActive') : t('syncLocalMode'))}</b>
+            </p>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <button class="btn btn-primary" data-action="export-users-json">
+                ${icon('download', 14)} ${esc(t('btnExportUsers'))}
+              </button>
+              <button class="btn" data-action="export-json">
+                ${icon('download', 14)} ${esc(t('btnExportJson'))}
+              </button>
+              <label class="btn" style="margin:0;cursor:pointer">
+                ${icon('upload', 14)} ${esc(t('btnImportJson'))}
+                <input type="file" id="import-json-inp" accept=".json" style="display:none">
+              </label>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>${esc(t('savedAccountsTitle', { n: allAccounts.length }))}</h2>
+            </div>
+            ${allAccounts.length === 0 ? `<div class="empty-box">${esc(t('noAccounts'))}</div>` : `
+              <div class="task-list" style="margin-bottom:14px">
+                ${allAccounts.map(acc => `
+                  <div class="subj-item" style="--sc:var(--ac)">
+                    <div>
+                      <b>${esc(acc.username)}</b>
+                      <span style="font-size:11.5px;color:var(--mu);margin-left:6px">(${esc(acc.source)})</span>
+                    </div>
+                    <button class="btn btn-sm btn-danger" data-action="delete-account" data-user="${esc(acc.key)}">
+                      ${icon('trash', 13)} ${esc(t('btnDeleteAccount'))}
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+
+            <button class="btn btn-danger" data-action="reset-all" style="width:100%">
+              ${icon('trash', 14)} ${esc(t('btnResetAll'))}
+            </button>
+          </section>
+        </div>
       </div>
     </div>
   `;
@@ -1698,40 +1444,39 @@ function renderSettingsView() {
 /* --- Modal für "Teilweise geschafft / Restzeit anpassen" --- */
 
 function renderProgressModal() {
-  const t = S.tasks.find(x => x.id === UI.progressModalTaskId);
-  if (!t) return '';
-  const subj = getSubject(t.subjectId);
+  const task = S.tasks.find(x => x.id === UI.progressModalTaskId);
+  if (!task) return '';
+  const subj = getSubject(task.subjectId);
 
   return `
     <div class="modal-backdrop" data-action="close-modal-bg">
       <div class="modal" role="dialog" aria-modal="true">
-        <h3>⏱ Fortschritt & Restzeit verbuchen</h3>
+        <h3>${esc(t('modalProgress'))}</h3>
         <p style="font-size:13.5px;color:var(--mu);margin-top:0">
-          Aufgabe: <b>${esc(t.title)}</b> (${esc(subj.name)})<br>
-          Bisher verbucht: <b>${formatDuration(t.workedMinutes || 0)}</b> · Aktuell noch offen: <b>${formatDuration(t.remainingMinutes)}</b>
+          ${esc(t('progressMeta', { title: task.title, subject: subj.name, worked: formatDuration(task.workedMinutes || 0), rem: formatDuration(task.remainingMinutes) }))}
         </p>
 
-        <form id="progress-modal-form" class="form-stack">
+        <form id="progress-modal-form" class="form-stack" novalidate>
           <div>
-            <label>Wie viele Minuten hast du gerade gearbeitet? (wird dem Fach gutgeschrieben)</label>
-            <input type="number" name="justWorkedMinutes" id="modal-worked-inp" value="0" min="0" max="600" step="5">
+            <label>${esc(t('justWorkedLbl'))}</label>
+            <input type="number" name="justWorkedMinutes" id="modal-worked-inp" value="0" min="0" max="600" step="1">
           </div>
 
           <div>
-            <label>Wie viele Minuten brauchst du ab jetzt noch für den Rest der Aufgabe?</label>
-            <input type="number" name="remainingMinutes" id="modal-rem-inp" value="${t.remainingMinutes}" min="0" max="6000" step="5" required>
+            <label>${esc(t('remNowLbl'))}</label>
+            <input type="number" name="remainingMinutes" id="modal-rem-inp" value="${task.remainingMinutes}" min="0" max="6000" step="1">
           </div>
 
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="btn btn-sm" data-action="quick-sub-min" data-min="30">30m gearbeitet (-30m Rest)</button>
-            <button type="button" class="btn btn-sm" data-action="quick-sub-min" data-min="45">45m gearbeitet (-45m Rest)</button>
-            <button type="button" class="btn btn-sm" data-action="quick-sub-min" data-min="60">60m gearbeitet (-60m Rest)</button>
-            <button type="button" class="btn btn-sm" data-action="quick-add-rem" data-min="30">+30m mehr Restzeit nötig</button>
+            <button type="button" class="btn btn-sm" data-action="quick-sub-min" data-min="30">${esc(t('btnQuickWork', { min: 30 }))}</button>
+            <button type="button" class="btn btn-sm" data-action="quick-sub-min" data-min="45">${esc(t('btnQuickWork', { min: 45 }))}</button>
+            <button type="button" class="btn btn-sm" data-action="quick-sub-min" data-min="60">${esc(t('btnQuickWork', { min: 60 }))}</button>
+            <button type="button" class="btn btn-sm" data-action="quick-add-rem" data-min="30">${esc(t('btnQuickAddRem', { min: 30 }))}</button>
           </div>
 
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-            <button type="button" class="btn" data-action="close-modal">Abbrechen</button>
-            <button type="submit" class="btn btn-primary">Speichern & Plan neu berechnen</button>
+            <button type="button" class="btn" data-action="close-modal">${esc(t('cancel'))}</button>
+            <button type="submit" class="btn btn-primary">${esc(t('btnSaveRecalc'))}</button>
           </div>
         </form>
       </div>
@@ -1739,73 +1484,138 @@ function renderProgressModal() {
   `;
 }
 
-/* --- Universelles Bearbeitungs- & Tages-Anpassungs-Modal (Punkt 2, 3 & 4) --- */
+/* --- Universal Edit & Create Modals --- */
 
 function renderEditModal() {
   const m = UI.editModal;
   if (!m) return '';
 
-  // 1. Aufgabe bearbeiten
+  // 1. Edit Task
   if (m.type === 'task') {
-    const t = S.tasks.find(x => x.id === m.id);
-    if (!t) return '';
-    const waitWin = shouldTaskWaitForLeadWindow(t);
+    const task = S.tasks.find(x => x.id === m.id);
+    if (!task) return '';
+    const waitWin = shouldTaskWaitForLeadWindow(task);
+    const hasSlotContext = !!(m.dateStr && typeof m.startMin === 'number' && typeof m.endMin === 'number');
+    const pinDateVal = task.pinnedSlot ? task.pinnedSlot.dateStr : '';
+    const pinTimeVal = task.pinnedSlot ? minToTime(task.pinnedSlot.startMin) : '';
+    const slotRangeStr = hasSlotContext ? `${formatDateNice(m.dateStr)}, ${minToTime(m.startMin)}–${minToTime(m.endMin)}` : '';
+
     return `
       <div class="modal-backdrop" data-action="close-modal-bg">
         <div class="modal" role="dialog" aria-modal="true">
-          <h3>✏️ Aufgabe bearbeiten</h3>
-          <form id="edit-task-form" class="form-stack">
-            <input type="hidden" name="id" value="${esc(t.id)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+            <h3 style="margin:0;display:flex;align-items:center;gap:6px">${task.pinnedSlot ? icon('pin', 16) : ''}${esc(t('modalEditTask'))}</h3>
+            ${hasSlotContext ? `<span class="badge">${esc(slotRangeStr)}</span>` : ''}
+          </div>
+
+          <form id="edit-task-form" class="form-stack" novalidate>
+            <input type="hidden" name="id" value="${esc(task.id)}">
             <div>
-              <label>Titel der Aufgabe</label>
-              <input type="text" name="title" value="${esc(t.title)}" required>
+              <label>${esc(t('title'))}</label>
+              <input type="text" name="title" value="${esc(task.title)}">
             </div>
             <div class="form-grid">
               <div>
-                <label>Fach</label>
+                <label>${esc(t('subject'))}</label>
                 <select name="subjectId">
-                  ${S.subjects.map(s => `<option value="${s.id}" ${s.id === t.subjectId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+                  ${S.subjects.map(s => `<option value="${s.id}" ${s.id === task.subjectId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label>Relevanz / Priorität</label>
+                <label>${esc(t('relevance'))}</label>
                 <select name="relevance">
-                  ${[1, 2, 3, 4, 5].map(r => `<option value="${r}" ${(Number(t.relevance) || 3) === r ? 'selected' : ''}>${RELEVANCE_LABELS[r]}</option>`).join('')}
+                  ${[1, 2, 3, 4, 5].map(r => `<option value="${r}" ${(Number(task.relevance) || 3) === r ? 'selected' : ''}>${esc(getRelevanceLabel(r))}</option>`).join('')}
                 </select>
               </div>
             </div>
-            <div class="form-grid">
-              <div>
-                <label>Offene Restzeit (Minuten)</label>
-                <input type="number" name="remainingMinutes" value="${t.remainingMinutes}" min="0" max="6000" step="5" required>
+
+            <div class="modal-section-box">
+              <div class="form-grid">
+                <div>
+                  <label>${esc(t('workedMin'))}</label>
+                  <input type="number" name="workedMinutes" id="edit-task-worked-inp" value="${task.workedMinutes || 0}" min="0" max="6000" step="1">
+                </div>
+                <div>
+                  <label>${esc(t('remainingMin'))}</label>
+                  <input type="number" name="remainingMinutes" id="edit-task-rem-inp" value="${task.remainingMinutes}" min="0" max="6000" step="1">
+                </div>
               </div>
-              <div>
-                <label>Bereits gearbeitet (Minuten)</label>
-                <input type="number" name="workedMinutes" value="${t.workedMinutes || 0}" min="0" max="6000" step="5">
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                ${hasSlotContext && m.durationMin ? `
+                  <button type="button" class="btn btn-xs btn-ok" data-action="edit-quick-work" data-min="${m.durationMin}">${icon('check', 12)} ${esc(t('btnBlockDone', { min: m.durationMin }))}</button>
+                ` : ''}
+                <button type="button" class="btn btn-xs" data-action="edit-quick-work" data-min="30">${esc(t('btnQuickWork', { min: 30 }))}</button>
+                <button type="button" class="btn btn-xs" data-action="edit-quick-work" data-min="45">${esc(t('btnQuickWork', { min: 45 }))}</button>
+                <button type="button" class="btn btn-xs" data-action="edit-quick-work" data-min="60">${esc(t('btnQuickWork', { min: 60 }))}</button>
+                <button type="button" class="btn btn-xs" data-action="edit-quick-add-rem" data-min="30">${esc(t('btnQuickAddRem', { min: 30 }))}</button>
               </div>
             </div>
+
+            <div class="modal-section-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <label style="margin:0;color:var(--tx);display:flex;align-items:center;gap:5px">${icon('pin', 13)} ${esc(t('pinSectionTitle'))}</label>
+                ${task.pinnedSlot ? `<button type="button" class="btn btn-xs btn-warn" data-action="task-unpin" data-id="${esc(task.id)}">${icon('unpin', 12)} ${esc(t('btnUnpin'))}</button>` : ''}
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label>${esc(t('pinDate'))}</label>
+                  <input type="date" name="pinDate" id="edit-task-pin-date" value="${esc(pinDateVal)}">
+                </div>
+                <div>
+                  <label>${esc(t('pinStart'))}</label>
+                  <input type="time" name="pinStart" id="edit-task-pin-time" value="${esc(pinTimeVal)}">
+                </div>
+              </div>
+              <div style="font-size:11.5px;color:var(--mu)">
+                ${esc(t('pinHint'))}
+              </div>
+            </div>
+
             <div class="form-grid">
               <div>
-                <label>Frist / Abgabe (optional)</label>
-                <input type="date" name="due" value="${esc(t.due || '')}">
+                <label>${esc(t('dueDateOpt'))}</label>
+                <input type="date" name="due" value="${esc(task.due || '')}">
               </div>
               <div>
-                <label>Gehört zu Test/Klausur (optional)</label>
+                <label>${esc(t('linkedTestOpt'))}</label>
                 <select name="testId">
-                  <option value="">– Allgemeine Aufgabe –</option>
-                  ${S.tests.map(x => `<option value="${x.id}" ${x.id === t.testId ? 'selected' : ''}>${esc(x.title)} (${formatDateNice(x.date)})</option>`).join('')}
+                  <option value="">${esc(t('generalTaskOpt'))}</option>
+                  ${S.tests.map(x => `<option value="${x.id}" ${x.id === task.testId ? 'selected' : ''}>${esc(x.title)} (${formatDateNice(x.date)})</option>`).join('')}
                 </select>
               </div>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln)">
+
+            <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln)">
               <input type="checkbox" id="edit-task-wait-chk" name="waitForLeadWindow" ${waitWin ? 'checked' : ''} style="width:16px;height:16px">
-              <label for="edit-task-wait-chk" style="margin:0;cursor:pointer;color:var(--tx);font-weight:500">
-                Erst kurz vor der verknüpften Prüfung starten (Vorlauffenster abwarten)
+              <label for="edit-task-wait-chk" style="margin:0;cursor:pointer;color:var(--tx);font-weight:500;font-size:12px">
+                ${esc(t('waitLeadWindow'))}
               </label>
             </div>
-            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-              <button type="button" class="btn" data-action="close-modal">Abbrechen</button>
-              <button type="submit" class="btn btn-primary">Änderungen speichern</button>
+
+            <div class="modal-action-bar">
+              <button type="button" class="btn btn-sm" data-action="modal-task-postpone-day" data-id="${esc(task.id)}" data-date="${esc(m.dateStr || '')}">
+                ${icon('arrowRight', 12)} ${esc(t('btnTomorrow'))}
+              </button>
+              <button type="button" class="btn btn-sm" data-action="modal-task-postpone-week" data-id="${esc(task.id)}">
+                ${icon('calendar', 12)} ${esc(t('btnNextWeek'))}
+              </button>
+              ${hasSlotContext ? `
+                <button type="button" class="btn btn-sm btn-teal"
+                        data-action="modal-slot-keep-free"
+                        data-date="${esc(m.dateStr)}"
+                        data-start="${m.startMin}"
+                        data-end="${m.endMin}">
+                  ${icon('clock', 12)} ${esc(t('btnKeepSlotFree'))}
+                </button>
+              ` : ''}
+              <button type="button" class="btn btn-sm btn-danger" data-action="modal-task-del" data-id="${esc(task.id)}" style="margin-left:auto">
+                ${icon('trash', 12)} ${esc(t('btnDeleteTask'))}
+              </button>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
+              <button type="button" class="btn" data-action="close-modal">${esc(t('cancel'))}</button>
+              <button type="submit" class="btn btn-primary">${esc(t('save'))}</button>
             </div>
           </form>
         </div>
@@ -1813,81 +1623,84 @@ function renderEditModal() {
     `;
   }
 
-  // 2. Klausur / Test / Abgabe bearbeiten
+  // 2. Edit Exam / Quiz / Assignment
   if (m.type === 'test') {
-    const t = S.tests.find(x => x.id === m.id);
-    if (!t) return '';
-    const linkedPrepTask = S.tasks.find(x => x.testId === t.id && shouldTaskWaitForLeadWindow(x)) || S.tasks.find(x => x.testId === t.id && x.isTestPrep);
+    const test = S.tests.find(x => x.id === m.id);
+    if (!test) return '';
+    const linkedPrepTask = S.tasks.find(x => x.testId === test.id && shouldTaskWaitForLeadWindow(x)) || S.tasks.find(x => x.testId === test.id && x.isTestPrep);
     const prepHours = linkedPrepTask ? Math.round((linkedPrepTask.remainingMinutes / 60) * 10) / 10 : 0;
-    const leadDays = getTestLeadDays(t, S.settings);
+    const leadDays = getTestLeadDays(test, S.settings);
 
     return `
       <div class="modal-backdrop" data-action="close-modal-bg">
         <div class="modal" role="dialog" aria-modal="true">
-          <h3>✏️ Klausur / Test / Abgabe bearbeiten</h3>
-          <form id="edit-test-form" class="form-stack">
-            <input type="hidden" name="id" value="${esc(t.id)}">
+          <h3>${esc(t('modalEditTest'))}</h3>
+          <form id="edit-test-form" class="form-stack" novalidate>
+            <input type="hidden" name="id" value="${esc(test.id)}">
             <div class="form-grid">
               <div>
-                <label>Art</label>
+                <label>${esc(t('kind'))}</label>
                 <select name="type">
-                  <option value="bonus" ${t.type === 'bonus' ? 'selected' : ''}>Bonuspunkte-Test</option>
-                  <option value="bonus_submission" ${t.type === 'bonus_submission' ? 'selected' : ''}>Wochen-Abgabe (Frist)</option>
-                  <option value="exam" ${t.type === 'exam' ? 'selected' : ''}>Klausur</option>
+                  <option value="bonus" ${test.type === 'bonus' ? 'selected' : ''}>${esc(t('typeBonusTestFull'))}</option>
+                  <option value="bonus_submission" ${test.type === 'bonus_submission' ? 'selected' : ''}>${esc(t('typeAssignment'))}</option>
+                  <option value="exam" ${test.type === 'exam' ? 'selected' : ''}>${esc(t('typeExam'))}</option>
                 </select>
               </div>
               <div>
-                <label>Fach</label>
+                <label>${esc(t('subject'))}</label>
                 <select name="subjectId">
-                  ${S.subjects.map(s => `<option value="${s.id}" ${s.id === t.subjectId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+                  ${S.subjects.map(s => `<option value="${s.id}" ${s.id === test.subjectId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
                 </select>
               </div>
             </div>
             <div>
-              <label>Bezeichnung</label>
-              <input type="text" name="title" value="${esc(t.title)}" required>
+              <label>${esc(t('title'))}</label>
+              <input type="text" name="title" value="${esc(test.title)}">
             </div>
             <div class="form-grid">
               <div>
-                <label>Datum</label>
-                <input type="date" name="date" value="${esc(t.date)}" required>
+                <label>${esc(t('date'))}</label>
+                <input type="date" name="date" value="${esc(test.date)}">
               </div>
               <div>
-                <label>Uhrzeit</label>
-                <input type="time" name="start" value="${esc(t.start || '10:00')}" required>
+                <label>${esc(t('time'))}</label>
+                <input type="time" name="start" value="${esc(test.start || '10:00')}">
               </div>
               <div>
-                <label>Dauer vor Ort (Min.)</label>
-                <input type="number" name="durationMin" value="${t.durationMin ?? 45}" min="0" max="600" step="5">
+                <label>${esc(t('durationOnSite'))}</label>
+                <input type="number" name="durationMin" value="${test.durationMin ?? 45}" min="0" max="600" step="1">
               </div>
             </div>
             <div class="form-grid">
               <div>
-                <label>Relevanz (1–5)</label>
+                <label>${esc(t('relevance'))}</label>
                 <select name="relevance">
-                  ${[1, 2, 3, 4, 5].map(r => `<option value="${r}" ${Number(t.relevance) === r ? 'selected' : ''}>${r}/5</option>`).join('')}
+                  ${[1, 2, 3, 4, 5].map(r => `<option value="${r}" ${Number(test.relevance) === r ? 'selected' : ''}>${r}/5</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label>Schwierigkeit (1–5)</label>
+                <label>${esc(t('difficulty'))}</label>
                 <select name="difficulty">
-                  ${[1, 2, 3, 4, 5].map(d => `<option value="${d}" ${Number(t.difficulty) === d ? 'selected' : ''}>${d}/5</option>`).join('')}
+                  ${[1, 2, 3, 4, 5].map(d => `<option value="${d}" ${Number(test.difficulty) === d ? 'selected' : ''}>${d}/5</option>`).join('')}
                 </select>
               </div>
             </div>
             <div class="form-grid">
               <div>
-                <label>Offener Vorbereitungsaufwand (Stunden)</label>
-                <input type="number" name="prepHours" value="${prepHours}" min="0" max="300" step="0.5">
+                <label>${esc(t('prepHoursOpen'))}</label>
+                <input type="number" name="prepHours" value="${prepHours}" min="0" max="300" step="any">
               </div>
               <div>
-                <label>Vorlaufzeit (Tage vorher starten)</label>
+                <label>${esc(t('leadDays'))}</label>
                 <input type="number" name="leadDays" value="${leadDays}" min="1" max="120" step="1">
               </div>
             </div>
-            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-              <button type="button" class="btn" data-action="close-modal">Abbrechen</button>
-              <button type="submit" class="btn btn-primary">Änderungen speichern</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-sm btn-danger" data-action="modal-test-del" data-id="${esc(test.id)}">${icon('trash', 13)} ${esc(t('btnDelete'))}</button>
+              <div style="display:flex;gap:8px">
+                <button type="button" class="btn" data-action="close-modal">${esc(t('cancel'))}</button>
+                <button type="submit" class="btn btn-primary">${esc(t('saveChanges'))}</button>
+              </div>
             </div>
           </form>
         </div>
@@ -1895,7 +1708,7 @@ function renderEditModal() {
     `;
   }
 
-  // 3. Vorlesung bearbeiten (inkl. Online-Status & Wegezeit vor/nachher)
+  // 3. Lecture Detail & Edit
   if (m.type === 'lecture') {
     const l = S.lectures.find(x => x.id === m.id);
     if (!l) return '';
@@ -1903,64 +1716,99 @@ function renderEditModal() {
     const defTransit = S.settings.transitBufferMin ?? 20;
     const tBefore = online ? 0 : (l.transitBeforeMin ?? defTransit);
     const tAfter  = online ? 0 : (l.transitAfterMin ?? defTransit);
+    const durMin = Math.max(0, timeToMin(l.end) - timeToMin(l.start));
+    const hrsStr = formatHoursDecimal(durMin);
+    const dayKey = m.dateStr ? `${l.id}__${m.dateStr}` : '';
+    const isAttended = dayKey ? (S.lectureStatus?.[dayKey] === 'attended') : false;
 
     return `
       <div class="modal-backdrop" data-action="close-modal-bg">
         <div class="modal" role="dialog" aria-modal="true">
-          <h3>✏️ Vorlesung & Wegezeit bearbeiten</h3>
-          <form id="edit-lecture-form" class="form-stack">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+            <h3 style="margin:0">${esc(l.title)}</h3>
+            ${m.dateStr ? `<span class="badge">${formatDateNice(m.dateStr)} · ${esc(l.start)}–${esc(l.end)}</span>` : ''}
+          </div>
+
+          ${m.dateStr ? `
+            <div class="modal-section-box" style="margin-bottom:12px">
+              <div style="font-size:12px;font-weight:700;color:var(--mu)">${esc(t('quickActionsFor', { date: formatDateNice(m.dateStr) }))}</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button"
+                        class="btn btn-sm ${isAttended ? '' : 'btn-ok'}"
+                        style="flex:1"
+                        data-action="modal-lec-toggle-attend"
+                        data-lecid="${esc(l.id)}"
+                        data-date="${esc(m.dateStr)}">
+                  ${isAttended ? `${icon('undo', 13)} ${esc(t('btnUndoAttendedHrs', { hrs: hrsStr }))}` : `${icon('check', 13)} ${esc(t('btnMarkAttendedHrs', { hrs: hrsStr }))}`}
+                </button>
+                <button type="button"
+                        class="btn btn-sm btn-danger"
+                        style="flex:1"
+                        data-action="modal-lec-skip"
+                        data-lecid="${esc(l.id)}"
+                        data-date="${esc(m.dateStr)}">
+                  ${icon('skip', 13)} ${esc(t('btnSkipToday'))}
+                </button>
+              </div>
+            </div>
+          ` : ''}
+
+          <form id="edit-lecture-form" class="form-stack" novalidate>
             <input type="hidden" name="id" value="${esc(l.id)}">
             <div class="form-grid">
               <div>
-                <label>Fach</label>
+                <label>${esc(t('subject'))}</label>
                 <select name="subjectId">
                   ${S.subjects.map(s => `<option value="${s.id}" ${s.id === l.subjectId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label>Bezeichnung</label>
-                <input type="text" name="title" value="${esc(l.title)}" required>
+                <label>${esc(t('title'))}</label>
+                <input type="text" name="title" value="${esc(l.title)}">
               </div>
             </div>
             <div class="form-grid">
               <div>
-                <label>Wochentag</label>
+                <label>${esc(t('weekday'))}</label>
                 <select name="weekday">
-                  ${[1, 2, 3, 4, 5, 6].map(w => `<option value="${w}" ${Number(l.weekday) === w ? 'selected' : ''}>${WEEKDAY_NAMES[w]}</option>`).join('')}
+                  ${[1, 2, 3, 4, 5, 6, 7].map(w => `<option value="${w}" ${Number(l.weekday) === w ? 'selected' : ''}>${esc(getWeekdayName(w))}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label>Startzeit</label>
-                <input type="time" name="start" value="${esc(l.start)}" required>
+                <label>${esc(t('startTime'))}</label>
+                <input type="time" name="start" value="${esc(l.start)}">
               </div>
               <div>
-                <label>Endzeit</label>
-                <input type="time" name="end" value="${esc(l.end)}" required>
+                <label>${esc(t('endTime'))}</label>
+                <input type="time" name="end" value="${esc(l.end)}">
               </div>
             </div>
             <div>
-              <label>Raum / Ort</label>
-              <input type="text" name="room" value="${esc(l.room || '')}" placeholder="Raum oder Online">
+              <label>${esc(t('roomOpt'))}</label>
+              <input type="text" name="room" value="${esc(l.room || '')}" placeholder="${esc(t('roomPlaceholder'))}">
             </div>
             <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln)">
               <input type="checkbox" id="edit-lec-online-chk" name="isOnline" ${online ? 'checked' : ''} style="width:17px;height:17px">
               <label for="edit-lec-online-chk" style="margin:0;cursor:pointer;color:var(--tx);font-weight:600">
-                💻 Online-Veranstaltung (keine Wegezeit vor & nach dieser Veranstaltung)
+                ${esc(t('onlineCheck'))}
               </label>
             </div>
             <div class="form-grid" id="edit-lec-transit-row" style="${online ? 'opacity:0.45' : ''}">
               <div>
-                <label>Wegezeit VOR dieser Vorlesung (Min.)</label>
-                <input type="number" name="transitBeforeMin" value="${tBefore}" min="0" max="120" step="5">
+                <label>${esc(t('transitBeforeLbl'))}</label>
+                <input type="number" name="transitBeforeMin" value="${tBefore}" min="0" max="120" step="1">
               </div>
               <div>
-                <label>Wegezeit NACH dieser Vorlesung (Min.)</label>
-                <input type="number" name="transitAfterMin" value="${tAfter}" min="0" max="120" step="5">
+                <label>${esc(t('transitAfterLbl'))}</label>
+                <input type="number" name="transitAfterMin" value="${tAfter}" min="0" max="120" step="1">
               </div>
             </div>
-            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-              <button type="button" class="btn" data-action="close-modal">Abbrechen</button>
-              <button type="submit" class="btn btn-primary">Änderungen speichern</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-sm btn-danger" data-action="modal-lec-del" data-id="${esc(l.id)}">${icon('trash', 13)} ${esc(t('btnDeleteLecture'))}</button>
+              <div style="display:flex;gap:8px">
+                <button type="button" class="btn" data-action="close-modal">${esc(t('cancel'))}</button>
+                <button type="submit" class="btn btn-primary">${esc(t('saveChanges'))}</button>
+              </div>
             </div>
           </form>
         </div>
@@ -1968,51 +1816,54 @@ function renderEditModal() {
     `;
   }
 
-  // 4. Außer-Haus-Termin bearbeiten
+  // 4. Edit Event
   if (m.type === 'event') {
     const ev = S.events.find(x => x.id === m.id);
     if (!ev) return '';
     return `
       <div class="modal-backdrop" data-action="close-modal-bg">
         <div class="modal" role="dialog" aria-modal="true">
-          <h3>✏️ Außer-Haus-Termin bearbeiten</h3>
-          <form id="edit-event-form" class="form-stack">
+          <h3>${esc(t('modalEditEvent'))}</h3>
+          <form id="edit-event-form" class="form-stack" novalidate>
             <input type="hidden" name="id" value="${esc(ev.id)}">
             <div>
-              <label>Bezeichnung</label>
-              <input type="text" name="title" value="${esc(ev.title)}" required>
+              <label>${esc(t('title'))}</label>
+              <input type="text" name="title" value="${esc(ev.title)}">
             </div>
             <div class="form-grid">
               <div>
-                <label>Datum (Von)</label>
-                <input type="date" name="startDate" value="${esc(ev.startDate)}" required>
+                <label>${esc(t('dateFrom'))}</label>
+                <input type="date" name="startDate" value="${esc(ev.startDate)}">
               </div>
               <div>
-                <label>Bis Datum</label>
+                <label>${esc(t('dateTo'))}</label>
                 <input type="date" name="endDate" value="${esc(ev.endDate || ev.startDate)}">
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:8px">
               <input type="checkbox" id="edit-ev-allday" name="allDay" ${ev.allDay ? 'checked' : ''} style="width:17px;height:17px">
-              <label for="edit-ev-allday" style="margin:0;cursor:pointer;color:var(--tx)">Ganztägig</label>
+              <label for="edit-ev-allday" style="margin:0;cursor:pointer;color:var(--tx)">${esc(t('allDayCheck'))}</label>
             </div>
             <div class="form-grid">
               <div>
-                <label>Von Uhrzeit</label>
+                <label>${esc(t('startTime'))}</label>
                 <input type="time" name="start" value="${esc(ev.start || '17:00')}">
               </div>
               <div>
-                <label>Bis Uhrzeit</label>
+                <label>${esc(t('endTime'))}</label>
                 <input type="time" name="end" value="${esc(ev.end || '19:00')}">
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:8px">
               <input type="checkbox" id="edit-ev-notransit" name="noTransit" ${ev.needsTransit === false ? 'checked' : ''} style="width:17px;height:17px">
-              <label for="edit-ev-notransit" style="margin:0;cursor:pointer;color:var(--tx)">Ohne Wegezeit</label>
+              <label for="edit-ev-notransit" style="margin:0;cursor:pointer;color:var(--tx)">${esc(t('noTransitCheck'))}</label>
             </div>
-            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-              <button type="button" class="btn" data-action="close-modal">Abbrechen</button>
-              <button type="submit" class="btn btn-primary">Änderungen speichern</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-sm btn-danger" data-action="modal-ev-del" data-id="${esc(ev.id)}">${icon('trash', 13)} ${esc(t('btnDelete'))}</button>
+              <div style="display:flex;gap:8px">
+                <button type="button" class="btn" data-action="close-modal">${esc(t('cancel'))}</button>
+                <button type="submit" class="btn btn-primary">${esc(t('saveChanges'))}</button>
+              </div>
             </div>
           </form>
         </div>
@@ -2020,33 +1871,342 @@ function renderEditModal() {
     `;
   }
 
-  // 5. Fach bearbeiten
+  // 4b. Edit Free Block
+  if (m.type === 'freeblock') {
+    const dOvr = getDayOverride(m.dateStr);
+    const fb = dOvr.freeBlocks.find(x => x.id === m.fbId);
+    if (!fb) return '';
+    return `
+      <div class="modal-backdrop" data-action="close-modal-bg">
+        <div class="modal" role="dialog" aria-modal="true">
+          <h3>${esc(t('modalFreeBlock', { date: formatDateNice(m.dateStr) }))}</h3>
+          <form id="edit-freeblock-form" class="form-stack" novalidate>
+            <input type="hidden" name="dateStr" value="${esc(m.dateStr)}">
+            <input type="hidden" name="fbId" value="${esc(fb.id)}">
+            <div>
+              <label>${esc(t('title'))}</label>
+              <input type="text" name="title" value="${esc(fb.title || t('freeTime'))}">
+            </div>
+            <div class="form-grid">
+              <div>
+                <label>${esc(t('startTime'))}</label>
+                <input type="time" name="start" value="${minToTime(fb.startMin)}">
+              </div>
+              <div>
+                <label>${esc(t('endTime'))}</label>
+                <input type="time" name="end" value="${minToTime(fb.endMin)}">
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-sm btn-danger" data-action="modal-del-freeblock" data-date="${esc(m.dateStr)}" data-fbid="${esc(fb.id)}">${icon('trash', 13)} ${esc(t('btnRemoveFreeBlock'))}</button>
+              <div style="display:flex;gap:8px">
+                <button type="button" class="btn" data-action="close-modal">${esc(t('cancel'))}</button>
+                <button type="submit" class="btn btn-primary">${esc(t('save'))}</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  // 4c. Create Modal
+  if (m.type === 'create') {
+    const tab = m.createTab || 'task';
+    const dateStr = m.dateStr || toDateStr(new Date());
+    const startMin = typeof m.startMin === 'number' ? m.startMin : 600;
+    const endMin = typeof m.endMin === 'number' ? m.endMin : Math.min(CAL_END_MIN, startMin + 60);
+    const durMin = Math.max(15, endMin - startMin);
+    const startTimeStr = minToTime(startMin);
+    const endTimeStr = minToTime(endMin);
+    const weekday = getWeekdayIso(dateStr);
+    const preSubjId = m.subjectId || (S.subjects[0] ? S.subjects[0].id : '');
+
+    return `
+      <div class="modal-backdrop" data-action="close-modal-bg">
+        <div class="modal" role="dialog" aria-modal="true">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+            <h3 style="margin:0">${esc(t('modalCreate'))}</h3>
+            <span class="badge">${formatDateNice(dateStr)} · ${startTimeStr}–${endTimeStr}</span>
+          </div>
+
+          <div class="modal-tabs" role="tablist">
+            <button type="button" class="modal-tab ${tab === 'task' ? 'active' : ''}" data-action="create-switch-tab" data-tab="task">${esc(t('typeTask'))}</button>
+            <button type="button" class="modal-tab ${tab === 'lecture' ? 'active' : ''}" data-action="create-switch-tab" data-tab="lecture">${esc(t('typeLecture'))}</button>
+            <button type="button" class="modal-tab ${tab === 'test' ? 'active' : ''}" data-action="create-switch-tab" data-tab="test">${esc(t('typeTestExamTab'))}</button>
+            <button type="button" class="modal-tab ${tab === 'event' ? 'active' : ''}" data-action="create-switch-tab" data-tab="event">${esc(t('typeEventFreeTab'))}</button>
+          </div>
+
+          <form id="create-modal-form" class="form-stack" novalidate>
+            <input type="hidden" name="createTab" value="${esc(tab)}">
+
+            ${tab === 'task' ? (S.subjects.length === 0 ? `
+              <div class="empty-box">${esc(t('needSubjectTask'))}</div>
+            ` : `
+              <div>
+                <label>${esc(t('title'))}</label>
+                <input type="text" name="title" placeholder="${esc(t('phTask'))}" autofocus autocomplete="off">
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label>${esc(t('subject'))}</label>
+                  <select name="subjectId">
+                    ${S.subjects.map(s => `<option value="${s.id}" ${s.id === preSubjId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label>${esc(t('effortMin'))}</label>
+                  <input type="number" name="minutes" value="${durMin}" min="5" max="6000" step="1">
+                </div>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label>${esc(t('relevance'))}</label>
+                  <select name="relevance">
+                    ${[1, 2, 3, 4, 5].map(r => `<option value="${r}" ${r === 3 ? 'selected' : ''}>${esc(getRelevanceLabel(r))}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label>${esc(t('dueDateOpt'))}</label>
+                  <input type="date" name="due">
+                </div>
+              </div>
+              <div class="modal-section-box">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <input type="checkbox" id="create-pin-chk" name="pinToSlot" checked style="width:16px;height:16px">
+                  <label for="create-pin-chk" style="margin:0;cursor:pointer;color:var(--tx);font-weight:600;display:flex;align-items:center;gap:5px">
+                    ${icon('pin', 13)} ${esc(t('pinToSlotCheck'))}
+                  </label>
+                </div>
+                <div class="form-grid">
+                  <div>
+                    <label>${esc(t('date'))}</label>
+                    <input type="date" name="date" id="create-task-date" value="${esc(dateStr)}">
+                  </div>
+                  <div>
+                    <label>${esc(t('startTime'))}</label>
+                    <input type="time" name="start" id="create-task-start" value="${esc(startTimeStr)}">
+                  </div>
+                  <div>
+                    <label>${esc(t('endTime'))}</label>
+                    <input type="time" name="end" id="create-task-end" value="${esc(endTimeStr)}">
+                  </div>
+                </div>
+              </div>
+            `) : ''}
+
+            ${tab === 'lecture' ? (S.subjects.length === 0 ? `
+              <div class="empty-box">${esc(t('needSubjectLecture'))}</div>
+            ` : `
+              <div class="form-grid">
+                <div>
+                  <label>${esc(t('subject'))}</label>
+                  <select name="subjectId">
+                    ${S.subjects.map(s => `<option value="${s.id}" ${s.id === preSubjId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label>${esc(t('title'))}</label>
+                  <input type="text" name="title" placeholder="${esc(t('phLecture'))}" autofocus>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label>${esc(t('weekdayWeekly'))}</label>
+                  <select name="weekday">
+                    ${[1, 2, 3, 4, 5, 6, 7].map(w => `<option value="${w}" ${w === weekday ? 'selected' : ''}>${esc(getWeekdayName(w))}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label>${esc(t('startTime'))}</label>
+                  <input type="time" name="start" value="${esc(startTimeStr)}">
+                </div>
+                <div>
+                  <label>${esc(t('endTime'))}</label>
+                  <input type="time" name="end" value="${esc(endTimeStr)}">
+                </div>
+              </div>
+              <div>
+                <label>${esc(t('roomOpt'))}</label>
+                <input type="text" name="room" placeholder="${esc(t('roomPlaceholder'))}">
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln)">
+                <input type="checkbox" id="create-lec-online" name="isOnline" style="width:16px;height:16px">
+                <label for="create-lec-online" style="margin:0;cursor:pointer;color:var(--tx);font-weight:600">
+                  ${esc(t('onlineCheck'))}
+                </label>
+              </div>
+            `) : ''}
+
+            ${tab === 'test' ? (S.subjects.length === 0 ? `
+              <div class="empty-box">${esc(t('needSubjectTest'))}</div>
+            ` : `
+              <div class="form-grid">
+                <div>
+                  <label>${esc(t('kind'))}</label>
+                  <select name="testType">
+                    <option value="bonus">${esc(t('typeBonusTestFull'))}</option>
+                    <option value="bonus_submission">${esc(t('typeAssignment'))}</option>
+                    <option value="exam">${esc(t('typeExam'))}</option>
+                  </select>
+                </div>
+                <div>
+                  <label>${esc(t('subject'))}</label>
+                  <select name="subjectId">
+                    ${S.subjects.map(s => `<option value="${s.id}" ${s.id === preSubjId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label>${esc(t('title'))}</label>
+                <input type="text" name="title" placeholder="${esc(t('phTest'))}" autofocus>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label>${esc(t('date'))}</label>
+                  <input type="date" name="date" value="${esc(dateStr)}">
+                </div>
+                <div>
+                  <label>${esc(t('startOrDueTime'))}</label>
+                  <input type="time" name="start" value="${esc(startTimeStr)}">
+                </div>
+                <div>
+                  <label>${esc(t('durationOnSite'))}</label>
+                  <input type="number" name="durationMin" value="${durMin}" min="0" max="600" step="1">
+                </div>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label>${esc(t('relevance'))}</label>
+                  <select name="relevance">
+                    ${[1, 2, 3, 4, 5].map(r => `<option value="${r}" ${r === 3 ? 'selected' : ''}>${r}/5</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label>${esc(t('difficulty'))}</label>
+                  <select name="difficulty">
+                    ${[1, 2, 3, 4, 5].map(d => `<option value="${d}" ${d === 3 ? 'selected' : ''}>${d}/5</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label>${esc(t('prepHours'))}</label>
+                  <input type="number" name="prepHours" value="3" min="0" max="300" step="any">
+                </div>
+                <div>
+                  <label>${esc(t('leadDays'))}</label>
+                  <input type="number" name="leadDays" value="${S.settings.bonusPrepLeadDays || 7}" min="1" max="120" step="1">
+                </div>
+              </div>
+            `) : ''}
+
+            ${tab === 'event' ? `
+              <div>
+                <label>${esc(t('title'))}</label>
+                <input type="text" name="title" placeholder="${esc(t('phEvent'))}" autofocus>
+              </div>
+              <div class="form-grid">
+                <div>
+                  <label>${esc(t('date'))}</label>
+                  <input type="date" name="date" value="${esc(dateStr)}">
+                </div>
+                <div>
+                  <label>${esc(t('startTime'))}</label>
+                  <input type="time" name="start" value="${esc(startTimeStr)}">
+                </div>
+                <div>
+                  <label>${esc(t('endTime'))}</label>
+                  <input type="time" name="end" value="${esc(endTimeStr)}">
+                </div>
+              </div>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln)">
+                <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--tx);font-weight:600">
+                  <input type="radio" name="eventKind" value="freeblock" checked style="width:auto">
+                  ${esc(t('freeTimeNoTransitOpt'))}
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--tx);font-weight:600">
+                  <input type="radio" name="eventKind" value="event" style="width:auto">
+                  ${esc(t('eventKindOpt'))}
+                </label>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <input type="checkbox" id="create-ev-allday" name="allDay" style="width:16px;height:16px">
+                <label for="create-ev-allday" style="margin:0;cursor:pointer;color:var(--tx)">${esc(t('allDayEventOnly'))}</label>
+              </div>
+            ` : ''}
+
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+              <button type="button" class="btn" data-action="close-modal">${esc(t('cancel'))}</button>
+              ${(tab === 'event' || S.subjects.length > 0) ? `<button type="submit" class="btn btn-primary">${esc(t('create'))}</button>` : ''}
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  // 5b. Create Subject
+  if (m.type === 'create-subject') {
+    const palette = ['#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#ef4444', '#6366f1'];
+    const defaultColor = palette[S.subjects.length % palette.length];
+    const hoursPerCp = Number(S.settings.hoursPerCp) || 30;
+    return `
+      <div class="modal-backdrop" data-action="close-modal-bg">
+        <div class="modal" role="dialog" aria-modal="true">
+          <h3>${esc(t('modalCreateSubject'))}</h3>
+          <form id="create-subject-form" class="form-stack" novalidate>
+            <div>
+              <label>${esc(t('name'))}</label>
+              <input type="text" name="name" placeholder="${esc(t('phSubject'))}" autofocus autocomplete="off">
+            </div>
+            <div class="form-grid">
+              <div>
+                <label>${esc(t('cpLabelWithHours', { h: hoursPerCp }))}</label>
+                <input type="number" name="cp" value="6" min="0.5" max="30" step="any">
+              </div>
+              <div>
+                <label>${esc(t('color'))}</label>
+                <input type="color" name="color" value="${defaultColor}" style="height:38px;padding:2px;cursor:pointer">
+              </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+              <button type="button" class="btn" data-action="close-modal">${esc(t('cancel'))}</button>
+              <button type="submit" class="btn btn-primary">${esc(t('btnCreateSubject'))}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  // 5. Edit Subject
   if (m.type === 'subject') {
     const subj = S.subjects.find(x => x.id === m.id);
     if (!subj) return '';
     return `
       <div class="modal-backdrop" data-action="close-modal-bg">
         <div class="modal" role="dialog" aria-modal="true">
-          <h3>✏️ Fach bearbeiten</h3>
-          <form id="edit-subject-form" class="form-stack">
+          <h3>${esc(t('modalEditSubject'))}</h3>
+          <form id="edit-subject-form" class="form-stack" novalidate>
             <input type="hidden" name="id" value="${esc(subj.id)}">
             <div>
-              <label>Name des Fachs</label>
-              <input type="text" name="name" value="${esc(subj.name)}" required>
+              <label>${esc(t('name'))}</label>
+              <input type="text" name="name" value="${esc(subj.name)}">
             </div>
             <div class="form-grid">
               <div>
-                <label>Credit Points (CP)</label>
-                <input type="number" name="cp" value="${subj.cp ?? 6}" min="1" max="30" step="0.5">
+                <label>${esc(t('cpLabel'))}</label>
+                <input type="number" name="cp" value="${subj.cp ?? 6}" min="0.5" max="30" step="any">
               </div>
               <div>
-                <label>Farbe</label>
+                <label>${esc(t('color'))}</label>
                 <input type="color" name="color" value="${esc(subj.color || '#3b82f6')}" style="height:38px;padding:2px">
               </div>
             </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-              <button type="button" class="btn" data-action="close-modal">Abbrechen</button>
-              <button type="submit" class="btn btn-primary">Speichern</button>
+              <button type="button" class="btn" data-action="close-modal">${esc(t('cancel'))}</button>
+              <button type="submit" class="btn btn-primary">${esc(t('save'))}</button>
             </div>
           </form>
         </div>
@@ -2054,47 +2214,48 @@ function renderEditModal() {
     `;
   }
 
-  // 6. Wegezeit-Slot angeklickt (Punkt 3: Löschen, Verkürzen, Verlängern – heute oder dauerhaft!)
+  // 6. Transit Buffer Modal
   if (m.type === 'buffer') {
     return `
       <div class="modal-backdrop" data-action="close-modal-bg">
         <div class="modal" role="dialog" aria-modal="true">
-          <h3>🚶 Wegezeit anpassen (${formatDateNice(m.dateStr)})</h3>
+          <h3>${esc(t('modalTransit', { date: formatDateNice(m.dateStr) }))}</h3>
           <p style="font-size:13px;color:var(--mu);margin-top:0">
-            Wenn du zwischen zwei Vorlesungen in der Uni bleibst oder die Veranstaltung online stattfindet, kannst du die Wegezeit auf <b>0 Minuten</b> setzen, damit dort sofort gelernt werden kann.
+            ${esc(t('modalTransitDesc'))}
           </p>
-          <form id="edit-buffer-form" class="form-stack">
+          <form id="edit-buffer-form" class="form-stack" novalidate>
             <input type="hidden" name="dateStr" value="${esc(m.dateStr)}">
             <input type="hidden" name="bufferKey" value="${esc(m.bufferKey)}">
+            <input type="hidden" name="secondaryBufferKey" value="${esc(m.secondaryBufferKey || '')}">
             <input type="hidden" name="lectureId" value="${esc(m.lectureId || '')}">
             <input type="hidden" name="position" value="${esc(m.position || '')}">
 
             <div>
-              <label>Dauer dieser Wegezeit (Minuten, 0 = gelöscht)</label>
-              <input type="number" name="minutes" id="buf-modal-min" value="${m.currentMin}" min="0" max="120" step="5" required>
+              <label>${esc(t('transitDurLbl'))}</label>
+              <input type="number" name="minutes" id="buf-modal-min" value="${m.currentMin}" min="0" max="120" step="1">
             </div>
 
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <button type="button" class="btn btn-sm btn-danger" onclick="document.getElementById('buf-modal-min').value=0">0 Min. (Keine Wegezeit)</button>
-              <button type="button" class="btn btn-sm" onclick="document.getElementById('buf-modal-min').value=10">10 Min.</button>
-              <button type="button" class="btn btn-sm" onclick="document.getElementById('buf-modal-min').value=15">15 Min.</button>
-              <button type="button" class="btn btn-sm" onclick="document.getElementById('buf-modal-min').value=20">20 Min.</button>
-              <button type="button" class="btn btn-sm" onclick="document.getElementById('buf-modal-min').value=30">30 Min.</button>
-              <button type="button" class="btn btn-sm" onclick="document.getElementById('buf-modal-min').value=45">45 Min.</button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="document.getElementById('buf-modal-min').value=0">${esc(t('btnZeroTransit'))}</button>
+              <button type="button" class="btn btn-sm" onclick="document.getElementById('buf-modal-min').value=10">10m</button>
+              <button type="button" class="btn btn-sm" onclick="document.getElementById('buf-modal-min').value=15">15m</button>
+              <button type="button" class="btn btn-sm" onclick="document.getElementById('buf-modal-min').value=20">20m</button>
+              <button type="button" class="btn btn-sm" onclick="document.getElementById('buf-modal-min').value=30">30m</button>
+              <button type="button" class="btn btn-sm" onclick="document.getElementById('buf-modal-min').value=45">45m</button>
             </div>
 
             ${m.lectureId ? `
               <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln)">
                 <input type="checkbox" id="buf-apply-always" name="applyToLectureAlways" style="width:16px;height:16px">
                 <label for="buf-apply-always" style="margin:0;cursor:pointer;color:var(--tx);font-weight:500">
-                  Dauerhaft für diese Vorlesung jede Woche übernehmen
+                  ${esc(t('applyLectureWeekly'))}
                 </label>
               </div>
             ` : ''}
 
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-              <button type="button" class="btn" data-action="close-modal">Abbrechen</button>
-              <button type="submit" class="btn btn-primary">Speichern</button>
+              <button type="button" class="btn" data-action="close-modal">${esc(t('cancel'))}</button>
+              <button type="submit" class="btn btn-primary">${esc(t('save'))}</button>
             </div>
           </form>
         </div>
@@ -2102,39 +2263,39 @@ function renderEditModal() {
     `;
   }
 
-  // 7. Erholungspause angeklickt (Punkt 3: Löschen, Verkürzen, Verlängern)
+  // 7. Break Modal
   if (m.type === 'break') {
     return `
       <div class="modal-backdrop" data-action="close-modal-bg">
         <div class="modal" role="dialog" aria-modal="true">
-          <h3>☕ Erholungspause anpassen (${formatDateNice(m.dateStr)})</h3>
-          <form id="edit-break-form" class="form-stack">
+          <h3>${esc(t('modalBreak', { date: formatDateNice(m.dateStr) }))}</h3>
+          <form id="edit-break-form" class="form-stack" novalidate>
             <input type="hidden" name="dateStr" value="${esc(m.dateStr)}">
             <input type="hidden" name="breakKey" value="${esc(m.breakKey)}">
 
             <div>
-              <label>Dauer dieser Pause (Minuten, 0 = Pause überspringen)</label>
-              <input type="number" name="minutes" id="brk-modal-min" value="${m.currentMin}" min="0" max="90" step="5" required>
+              <label>${esc(t('breakDurLbl'))}</label>
+              <input type="number" name="minutes" id="brk-modal-min" value="${m.currentMin}" min="0" max="90" step="1">
             </div>
 
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <button type="button" class="btn btn-sm btn-danger" onclick="document.getElementById('brk-modal-min').value=0">0 Min. (Direkt weiter)</button>
-              <button type="button" class="btn btn-sm" onclick="document.getElementById('brk-modal-min').value=10">10 Min.</button>
-              <button type="button" class="btn btn-sm" onclick="document.getElementById('brk-modal-min').value=15">15 Min.</button>
-              <button type="button" class="btn btn-sm" onclick="document.getElementById('brk-modal-min').value=30">30 Min.</button>
-              <button type="button" class="btn btn-sm" onclick="document.getElementById('brk-modal-min').value=45">45 Min.</button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="document.getElementById('brk-modal-min').value=0">${esc(t('btnZeroBreak'))}</button>
+              <button type="button" class="btn btn-sm" onclick="document.getElementById('brk-modal-min').value=10">10m</button>
+              <button type="button" class="btn btn-sm" onclick="document.getElementById('brk-modal-min').value=15">15m</button>
+              <button type="button" class="btn btn-sm" onclick="document.getElementById('brk-modal-min').value=30">30m</button>
+              <button type="button" class="btn btn-sm" onclick="document.getElementById('brk-modal-min').value=45">45m</button>
             </div>
 
             <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln)">
               <input type="checkbox" id="brk-apply-day" name="applyAllDayBreaks" style="width:16px;height:16px">
               <label for="brk-apply-day" style="margin:0;cursor:pointer;color:var(--tx);font-weight:500">
-                Für alle Lernpausen an diesem Tag übernehmen
+                ${esc(t('applyDayBreaks'))}
               </label>
             </div>
 
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-              <button type="button" class="btn" data-action="close-modal">Abbrechen</button>
-              <button type="submit" class="btn btn-primary">Speichern</button>
+              <button type="button" class="btn" data-action="close-modal">${esc(t('cancel'))}</button>
+              <button type="submit" class="btn btn-primary">${esc(t('save'))}</button>
             </div>
           </form>
         </div>
@@ -2142,7 +2303,7 @@ function renderEditModal() {
     `;
   }
 
-  // 8. Tages-Modal: Block freihalten / Freizeit, Tagespensum (weniger machen) & Mittagspause für diesen Tag (Punkt 3 & 4)
+  // 8. Day Settings Modal
   if (m.type === 'day') {
     const dayOvr = getDayOverride(m.dateStr);
     const defaultMax = S.settings.maxDailyStudyMin ?? 300;
@@ -2153,73 +2314,71 @@ function renderEditModal() {
     return `
       <div class="modal-backdrop" data-action="close-modal-bg">
         <div class="modal" role="dialog" aria-modal="true">
-          <h3>🌴 Tag individuell anpassen: ${formatDateLong(m.dateStr)}</h3>
+          <h3>${esc(t('modalDay', { date: formatDateLong(m.dateStr) }))}</h3>
 
-          <!-- A. Zeitraum / Block freihalten -->
           <div style="padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--ln);margin-bottom:14px">
-            <h4 style="margin:0 0 8px;font-size:14px">➕ Zeitblock freihalten (Freizeit ohne Außer-Haus-Termin)</h4>
+            <h4 style="margin:0 0 8px;font-size:13.5px">${esc(t('dayFreeBlockHead'))}</h4>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
-              <button type="button" class="btn btn-xs btn-teal" data-action="quick-freeblock" data-date="${m.dateStr}" data-start="08:30" data-end="13:00" data-title="Vormittag frei">🌅 Vormittag frei (08:30–13:00)</button>
-              <button type="button" class="btn btn-xs btn-teal" data-action="quick-freeblock" data-date="${m.dateStr}" data-start="13:00" data-end="17:30" data-title="Nachmittag frei">☀️ Nachmittag frei (13:00–17:30)</button>
-              <button type="button" class="btn btn-xs btn-teal" data-action="quick-freeblock" data-date="${m.dateStr}" data-start="17:00" data-end="20:30" data-title="Abend frei">🌆 Abend frei (17:00–20:30)</button>
+              <button type="button" class="btn btn-xs btn-teal" data-action="quick-freeblock" data-date="${m.dateStr}" data-start="08:30" data-end="13:00" data-title="${esc(t('morningTitle'))}">${esc(t('quickMorning'))}</button>
+              <button type="button" class="btn btn-xs btn-teal" data-action="quick-freeblock" data-date="${m.dateStr}" data-start="13:00" data-end="17:30" data-title="${esc(t('afternoonTitle'))}">${esc(t('quickAfternoon'))}</button>
+              <button type="button" class="btn btn-xs btn-teal" data-action="quick-freeblock" data-date="${m.dateStr}" data-start="17:00" data-end="20:30" data-title="${esc(t('eveningTitle'))}">${esc(t('quickEvening'))}</button>
             </div>
-            <form id="add-freeblock-form" class="form-grid" style="align-items:end">
+            <form id="add-freeblock-form" class="form-grid" style="align-items:end" novalidate>
               <input type="hidden" name="dateStr" value="${esc(m.dateStr)}">
               <div>
-                <label>Von Uhrzeit</label>
-                <input type="time" name="start" value="14:00" required>
+                <label>${esc(t('startTime'))}</label>
+                <input type="time" name="start" value="14:00">
               </div>
               <div>
-                <label>Bis Uhrzeit</label>
-                <input type="time" name="end" value="17:00" required>
+                <label>${esc(t('endTime'))}</label>
+                <input type="time" name="end" value="17:00">
               </div>
               <div>
-                <label>Notiz (optional)</label>
-                <input type="text" name="title" placeholder="Freizeit">
+                <label>${esc(t('noteOpt'))}</label>
+                <input type="text" name="title" placeholder="${esc(t('freeTime'))}">
               </div>
-              <button type="submit" class="btn btn-teal">+ Block freihalten</button>
+              <button type="submit" class="btn btn-teal">${icon('plus', 13)} ${esc(t('btnAddFreeBlock'))}</button>
             </form>
 
             ${dayOvr.freeBlocks.length > 0 ? `
               <div style="margin-top:10px;display:flex;flex-direction:column;gap:5px">
                 ${dayOvr.freeBlocks.map(fb => `
                   <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:5px 8px;background:var(--sf);border-radius:7px;border:1px solid var(--ln)">
-                    <span>🌴 <b>${minToTime(fb.startMin)} – ${minToTime(fb.endMin)} Uhr</b> · ${esc(fb.title || 'Freizeit')}</span>
-                    <button type="button" class="btn btn-xs btn-danger" data-action="del-freeblock" data-date="${m.dateStr}" data-fbid="${fb.id}">✕</button>
+                    <span><b>${minToTime(fb.startMin)}–${minToTime(fb.endMin)}</b> · ${esc(fb.title || t('freeTime'))}</span>
+                    <button type="button" class="btn btn-xs btn-danger" data-action="del-freeblock" data-date="${m.dateStr}" data-fbid="${fb.id}" aria-label="${esc(t('btnDelete'))}">${icon('x', 12)}</button>
                   </div>
                 `).join('')}
               </div>
             ` : ''}
           </div>
 
-          <!-- B. Tagespensum & Mittagspause für diesen Tag -->
-          <form id="edit-day-settings-form" class="form-stack">
+          <form id="edit-day-settings-form" class="form-stack" novalidate>
             <input type="hidden" name="dateStr" value="${esc(m.dateStr)}">
 
             <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--ln)">
               <input type="checkbox" id="day-modal-off-chk" name="isDayOff" ${dayOvr.isDayOff ? 'checked' : ''} style="width:17px;height:17px">
               <label for="day-modal-off-chk" style="margin:0;cursor:pointer;color:var(--tx);font-weight:600">
-                🌴 Diesen kompletten Tag freihalten (0 Min. Lernzeit)
+                ${esc(t('dayOffCheck'))}
               </label>
             </div>
 
             <div>
-              <label>Max. Lernpensum an diesem Tag in Minuten (leer = Standard ${defaultMax} Min. / ${formatDuration(defaultMax)})</label>
-              <input type="number" name="maxStudyMin" id="day-modal-max-inp" value="${dayOvr.maxStudyMin ?? ''}" placeholder="Standard (${defaultMax} Min.)" min="0" max="600" step="15">
+              <label>${esc(t('maxStudyLbl', { def: defaultMax, fmt: formatDuration(defaultMax) }))}</label>
+              <input type="number" name="maxStudyMin" id="day-modal-max-inp" value="${dayOvr.maxStudyMin ?? ''}" placeholder="${esc(t('maxStudyPh', { def: defaultMax }))}" min="0" max="600" step="1">
               <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">
-                <button type="button" class="btn btn-xs" onclick="document.getElementById('day-modal-max-inp').value=60">Nur 1 Std. (60m)</button>
-                <button type="button" class="btn btn-xs" onclick="document.getElementById('day-modal-max-inp').value=120">Nur 2 Std. (120m)</button>
-                <button type="button" class="btn btn-xs" onclick="document.getElementById('day-modal-max-inp').value=180">Nur 3 Std. (180m)</button>
-                <button type="button" class="btn btn-xs" onclick="document.getElementById('day-modal-max-inp').value=''">Standard (${formatDuration(defaultMax)})</button>
+                <button type="button" class="btn btn-xs" onclick="document.getElementById('day-modal-max-inp').value=60">${esc(t('onlyHrs', { h: 1, m: 60 }))}</button>
+                <button type="button" class="btn btn-xs" onclick="document.getElementById('day-modal-max-inp').value=120">${esc(t('onlyHrs', { h: 2, m: 120 }))}</button>
+                <button type="button" class="btn btn-xs" onclick="document.getElementById('day-modal-max-inp').value=180">${esc(t('onlyHrs', { h: 3, m: 180 }))}</button>
+                <button type="button" class="btn btn-xs" onclick="document.getElementById('day-modal-max-inp').value=''">${esc(t('defaultLbl', { fmt: formatDuration(defaultMax) }))}</button>
               </div>
             </div>
 
             <div class="form-grid">
               <div>
-                <label>Essens-/Mittagspause heute (Min., 0 = keine)</label>
-                <input type="number" name="lunchDurationMin" id="day-modal-lunch-inp" value="${curLunch}" min="0" max="180" step="15">
+                <label>${esc(t('lunchTodayLbl'))}</label>
+                <input type="number" name="lunchDurationMin" id="day-modal-lunch-inp" value="${curLunch}" min="0" max="180" step="1">
                 <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px">
-                  <button type="button" class="btn btn-xs btn-danger" onclick="document.getElementById('day-modal-lunch-inp').value=0">0m (Keine)</button>
+                  <button type="button" class="btn btn-xs btn-danger" onclick="document.getElementById('day-modal-lunch-inp').value=0">0m</button>
                   <button type="button" class="btn btn-xs" onclick="document.getElementById('day-modal-lunch-inp').value=30">30m</button>
                   <button type="button" class="btn btn-xs" onclick="document.getElementById('day-modal-lunch-inp').value=45">45m</button>
                   <button type="button" class="btn btn-xs" onclick="document.getElementById('day-modal-lunch-inp').value=60">60m</button>
@@ -2227,16 +2386,16 @@ function renderEditModal() {
                 </div>
               </div>
               <div>
-                <label>Feste Uhrzeit Mittagspause (optional)</label>
+                <label>${esc(t('lunchFixedLbl'))}</label>
                 <input type="time" name="lunchStartTime" value="${esc(curLunchStart)}">
               </div>
             </div>
 
             <div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap">
-              <button type="button" class="btn btn-sm btn-danger" data-action="reset-day-overrides" data-date="${m.dateStr}">Tages-Anpassungen zurücksetzen</button>
+              <button type="button" class="btn btn-sm btn-danger" data-action="reset-day-overrides" data-date="${m.dateStr}">${esc(t('btnResetDay'))}</button>
               <div style="display:flex;gap:8px">
-                <button type="button" class="btn" data-action="close-modal">Schließen</button>
-                <button type="submit" class="btn btn-primary">Tages-Einstellungen speichern</button>
+                <button type="button" class="btn" data-action="close-modal">${esc(t('close'))}</button>
+                <button type="submit" class="btn btn-primary">${esc(t('btnSaveDay'))}</button>
               </div>
             </div>
           </form>
@@ -2250,13 +2409,44 @@ function renderEditModal() {
 
 /* --- Event-Listener --- */
 
+let modalBackdropMouseDown = false;
+let SUPPRESS_NEXT_CLICK = false;
+
+document.addEventListener('mousedown', e => {
+  modalBackdropMouseDown = !!(e.target && e.target.classList && e.target.classList.contains('modal-backdrop'));
+});
+
+function stepCalendarWeek(dir) {
+  const cur = getMondayOfWeek(UI.viewStartDate || toDateStr(new Date()));
+  const nextStart = addDays(cur, dir < 0 ? -7 : 7);
+  UI.viewStartDate = nextStart;
+  UI.selectedDayStr = nextStart;
+  render();
+}
+
 document.addEventListener('click', async e => {
-  const btn = e.target.closest('[data-action]');
+  if (SUPPRESS_NEXT_CLICK) {
+    SUPPRESS_NEXT_CLICK = false;
+    return;
+  }
+  const targetEl = e.target instanceof Element ? e.target : e.target?.parentElement;
+  const btn = targetEl ? targetEl.closest('[data-action]') : null;
   if (!btn) return;
   const action = btn.dataset.action;
 
   if (action === 'toggle-theme') {
     toggleTheme();
+    return;
+  }
+
+  if (action === 'set-lang') {
+    e.preventDefault();
+    const nextLang = btn.dataset.lang;
+    if (nextLang === 'en' || nextLang === 'de') {
+      setLang(nextLang);
+      render();
+      showToast(t('toastLangChanged'));
+    }
     return;
   }
 
@@ -2266,9 +2456,102 @@ document.addEventListener('click', async e => {
     return;
   }
 
-  if (action === 'toggle-cockpit-compact') {
-    UI.cockpitCompact = !UI.cockpitCompact;
+  if (action === 'toggle-settings') {
+    if (UI.tab === 'settings') {
+      UI.tab = 'plan';
+      UI.calHasInitialScroll = false;
+    } else {
+      UI.tab = 'settings';
+      if (UI.netlifyAvailable) {
+        refreshServerUsersList().then(() => render());
+      }
+    }
     render();
+    return;
+  }
+
+  if (action === 'week-prev') {
+    stepCalendarWeek(-1);
+    return;
+  }
+
+  if (action === 'week-next') {
+    stepCalendarWeek(1);
+    return;
+  }
+
+  if (action === 'week-today') {
+    const today = toDateStr(new Date());
+    UI.viewStartDate = getMondayOfWeek(today);
+    UI.selectedDayStr = today;
+    render();
+    return;
+  }
+
+  if (action === 'open-create-modal') {
+    if (UI.tab === 'subjects') {
+      UI.editModal = { type: 'create-subject' };
+      render();
+      return;
+    }
+    const baseDate = UI.selectedDayStr || toDateStr(new Date());
+    const now = new Date();
+    let sMin = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15;
+    if (sMin < CAL_START_MIN || sMin > CAL_END_MIN - 60) sMin = 600;
+    UI.editModal = {
+      type: 'create',
+      createTab: S.subjects.length > 0 ? 'task' : 'event',
+      dateStr: baseDate,
+      startMin: sMin,
+      endMin: Math.min(CAL_END_MIN, sMin + 60)
+    };
+    render();
+    return;
+  }
+
+  if (action === 'open-subject-create-modal') {
+    const subjId = btn.dataset.subjectId || UI.selectedSubjectId || '';
+    const baseDate = toDateStr(new Date());
+    const now = new Date();
+    let sMin = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15;
+    if (sMin < CAL_START_MIN || sMin > CAL_END_MIN - 60) sMin = 600;
+    UI.editModal = {
+      type: 'create',
+      createTab: 'task',
+      subjectId: subjId,
+      dateStr: baseDate,
+      startMin: sMin,
+      endMin: Math.min(CAL_END_MIN, sMin + 60)
+    };
+    render();
+    return;
+  }
+
+  if (action === 'select-subject') {
+    const id = btn.dataset.id;
+    if (id && UI.selectedSubjectId !== id) {
+      UI.selectedSubjectId = id;
+      render();
+    }
+    return;
+  }
+
+  if (action === 'create-switch-tab') {
+    if (UI.editModal && UI.editModal.type === 'create') {
+      const form = document.getElementById('create-modal-form');
+      if (form) {
+        const f = form.elements;
+        if (f.subjectId && f.subjectId.value) UI.editModal.subjectId = f.subjectId.value;
+        if (f.date && f.date.value) UI.editModal.dateStr = f.date.value;
+        if (f.start && f.start.value) UI.editModal.startMin = timeToMin(f.start.value);
+        if (f.end && f.end.value) {
+          const eM = timeToMin(f.end.value);
+          if (eM > UI.editModal.startMin) UI.editModal.endMin = eM;
+        }
+      }
+      UI.editModal.createTab = btn.dataset.tab;
+      render();
+    }
     return;
   }
 
@@ -2278,14 +2561,14 @@ document.addEventListener('click', async e => {
     UI.mobileMenuOpen = false;
     UI.authError = '';
     render();
-    showToast('Abgemeldet.');
+    showToast(t('toastLoggedOut'));
     return;
   }
 
   if (action === 'delete-account') {
     const targetKey = btn.dataset.user;
     if (!targetKey) return;
-    if (!confirm(`Account „${targetKey}“ wirklich komplett löschen?`)) return;
+    if (!confirm(t('confirmDeleteAccount', { user: targetKey }))) return;
 
     deleteUserFromLocalRegistry(targetKey);
     if (UI.netlifyAvailable) {
@@ -2298,7 +2581,7 @@ document.addEventListener('click', async e => {
       SESSION = null;
     }
     render();
-    showToast(`Account „${targetKey}“ gelöscht.`);
+    showToast(t('toastAccountDeleted', { user: targetKey }));
     return;
   }
 
@@ -2309,7 +2592,7 @@ document.addEventListener('click', async e => {
     a.href = URL.createObjectURL(blob);
     a.download = 'users.json';
     a.click();
-    showToast('users.json heruntergeladen. Lade sie auf GitHub hoch, um Accounts überall bereitzustellen.');
+    showToast(t('toastUsersExported'));
     return;
   }
 
@@ -2319,12 +2602,16 @@ document.addEventListener('click', async e => {
     a.href = URL.createObjectURL(blob);
     a.download = `uni-planer-${SESSION?.username || 'backup'}-${toDateStr(new Date())}.json`;
     a.click();
-    showToast('Plan-Datei heruntergeladen.');
+    showToast(t('toastBackupExported'));
     return;
   }
 
   if (action === 'tab') {
-    UI.tab = btn.dataset.tab;
+    const nextTab = btn.dataset.tab;
+    if (nextTab === 'plan' && UI.tab !== 'plan') {
+      UI.calHasInitialScroll = false;
+    }
+    UI.tab = nextTab;
     UI.mobileMenuOpen = false;
     if (UI.tab === 'settings' && UI.netlifyAvailable) {
       refreshServerUsersList().then(() => render());
@@ -2344,26 +2631,7 @@ document.addEventListener('click', async e => {
     S.settings.todayStartOverride = '';
     saveState();
     render();
-    showToast('Plan ab aktueller Uhrzeit neu berechnet!');
-    return;
-  }
-
-  if (action === 'set-today-start') {
-    const inp = document.getElementById('today-override-inp');
-    if (inp && inp.value) {
-      S.settings.todayStartOverride = inp.value;
-      saveState();
-      render();
-      showToast(`Heutiger Plan startet ab ${inp.value} Uhr.`);
-    }
-    return;
-  }
-
-  if (action === 'clear-today-start') {
-    S.settings.todayStartOverride = '';
-    saveState();
-    render();
-    showToast('Heutiger Plan richtet sich wieder nach der aktuellen Uhrzeit.');
+    showToast(t('toastRecalc'));
     return;
   }
 
@@ -2380,6 +2648,16 @@ document.addEventListener('click', async e => {
   }
   if (action === 'edit-lecture') {
     UI.editModal = { type: 'lecture', id: btn.dataset.id };
+    render();
+    return;
+  }
+  if (action === 'open-lecture-detail') {
+    UI.editModal = { type: 'lecture', id: btn.dataset.id, dateStr: btn.dataset.date || '' };
+    render();
+    return;
+  }
+  if (action === 'open-freeblock-modal') {
+    UI.editModal = { type: 'freeblock', dateStr: btn.dataset.date, fbId: btn.dataset.fbid };
     render();
     return;
   }
@@ -2403,6 +2681,7 @@ document.addEventListener('click', async e => {
       type: 'buffer',
       dateStr: btn.dataset.date,
       bufferKey: btn.dataset.bufkey,
+      secondaryBufferKey: btn.dataset.bufkey2 || '',
       lectureId: btn.dataset.lecid || '',
       position: btn.dataset.pos || '',
       currentMin: Number(btn.dataset.cur) || 20
@@ -2421,13 +2700,13 @@ document.addEventListener('click', async e => {
     return;
   }
 
-  /* --- Wegezeiten & Pausen direkt per Klick verkürzen / verlängern / löschen (Punkt 3) --- */
+  /* --- Transit & Breaks quick actions --- */
   if (action === 'buffer-delete') {
     const dOvr = getDayOverride(btn.dataset.date);
     dOvr.bufferOverrides[btn.dataset.bufkey] = 0;
     saveState();
     render();
-    showToast('🚶 Wegezeit gelöscht – freie Zeit sofort für den Plan freigegeben!');
+    showToast(t('toastTransitDeleted'));
     return;
   }
 
@@ -2439,7 +2718,7 @@ document.addEventListener('click', async e => {
     dOvr.bufferOverrides[btn.dataset.bufkey] = next;
     saveState();
     render();
-    showToast(next === 0 ? '🚶 Wegezeit auf 0 Min. gesetzt!' : `🚶 Wegezeit auf ${next} Min. angepasst!`);
+    showToast(next === 0 ? t('toastTransitDeleted') : t('toastTransitSet', { min: next }));
     return;
   }
 
@@ -2448,7 +2727,7 @@ document.addEventListener('click', async e => {
     dOvr.lunchDurationMin = 0;
     saveState();
     render();
-    showToast('🍽️ Mittagspause für diesen Tag gestrichen.');
+    showToast(t('toastBreakDeleted'));
     return;
   }
 
@@ -2462,7 +2741,7 @@ document.addEventListener('click', async e => {
     dOvr.lunchDurationMin = next;
     saveState();
     render();
-    showToast(next === 0 ? '🍽️ Mittagspause gestrichen.' : `🍽️ Mittagspause für diesen Tag auf ${next} Min. gesetzt.`);
+    showToast(next === 0 ? t('toastBreakDeleted') : t('toastBreakSet', { min: next }));
     return;
   }
 
@@ -2471,7 +2750,7 @@ document.addEventListener('click', async e => {
     dOvr.breakOverrides[btn.dataset.bkey] = 0;
     saveState();
     render();
-    showToast('☕ Erholungspause gelöscht – Lernblöcke schließen direkt an!');
+    showToast(t('toastBreakDeleted'));
     return;
   }
 
@@ -2483,11 +2762,11 @@ document.addEventListener('click', async e => {
     dOvr.breakOverrides[btn.dataset.bkey] = next;
     saveState();
     render();
-    showToast(next === 0 ? '☕ Erholungspause gelöscht.' : `☕ Erholungspause auf ${next} Min. gesetzt.`);
+    showToast(next === 0 ? t('toastBreakDeleted') : t('toastBreakSet', { min: next }));
     return;
   }
 
-  /* --- Freizeit / Block freihalten / Tag frei / Wochenende frei (Punkt 4) --- */
+  /* --- Free time & Day off actions --- */
   if (action === 'day-toggle-off') {
     const dateStr = btn.dataset.date;
     const dOvr = getDayOverride(dateStr);
@@ -2495,8 +2774,8 @@ document.addEventListener('click', async e => {
     saveState();
     render();
     showToast(dOvr.isDayOff
-      ? `🌴 ${formatDateNice(dateStr)} als komplett frei markiert – Aufgaben wurden auf andere Tage verschoben!`
-      : `↩ ${formatDateNice(dateStr)} wird wieder normal beplant.`);
+      ? t('toastDayOff', { date: formatDateNice(dateStr) })
+      : t('toastDayOn', { date: formatDateNice(dateStr) }));
     return;
   }
 
@@ -2509,11 +2788,11 @@ document.addEventListener('click', async e => {
       id: uid(),
       startMin,
       endMin,
-      title: 'Freizeit (Block freigehalten)'
+      title: t('freeTime')
     });
     saveState();
     render();
-    showToast(`🌴 Zeitraum ${minToTime(startMin)}–${minToTime(endMin)} Uhr freigehalten!`);
+    showToast(t('toastSlotKeptFree', { start: minToTime(startMin), end: minToTime(endMin) }));
     return;
   }
 
@@ -2526,11 +2805,11 @@ document.addEventListener('click', async e => {
       id: uid(),
       startMin,
       endMin,
-      title: btn.dataset.title || 'Freizeit'
+      title: btn.dataset.title || t('freeTime')
     });
     saveState();
     render();
-    showToast(`🌴 ${btn.dataset.title} (${btn.dataset.start}–${btn.dataset.end} Uhr) freigehalten!`);
+    showToast(t('toastSlotKeptFree', { start: btn.dataset.start, end: btn.dataset.end }));
     return;
   }
 
@@ -2541,7 +2820,7 @@ document.addEventListener('click', async e => {
     dOvr.freeBlocks = dOvr.freeBlocks.filter(x => x.id !== fbId);
     saveState();
     render();
-    showToast('Freigehaltener Block wieder für Aufgaben freigegeben.');
+    showToast(t('toastFreeRemoved'));
     return;
   }
 
@@ -2551,72 +2830,222 @@ document.addEventListener('click', async e => {
     UI.editModal = null;
     saveState();
     render();
-    showToast(`Tages-Anpassungen für ${formatDateNice(dateStr)} zurückgesetzt.`);
+    showToast(t('toastDayReset', { date: formatDateNice(dateStr) }));
     return;
   }
 
-  if (action === 'weekend-free-toggle') {
-    const todayStr = toDateStr(new Date());
-    const horizon = Number(S.settings.horizonDays) || 10;
-    const weekendDates = [];
-    for (let i = 0; i < horizon; i++) {
-      const d = addDays(todayStr, i);
-      const w = getWeekdayIso(d);
-      if (w === 6 || w === 7) weekendDates.push(d);
+  /* --- Modal quick actions --- */
+  if (action === 'edit-quick-work') {
+    const delta = Number(btn.dataset.min) || 0;
+    const remInp = document.getElementById('edit-task-rem-inp');
+    const wrkInp = document.getElementById('edit-task-worked-inp');
+    if (remInp && wrkInp) {
+      wrkInp.value = (Number(wrkInp.value) || 0) + delta;
+      remInp.value = Math.max(0, (Number(remInp.value) || 0) - delta);
     }
-    const allAlreadyOff = weekendDates.length > 0 && weekendDates.every(d => S.dayOverrides?.[d]?.isDayOff);
-    for (const d of weekendDates) {
-      const ovr = getDayOverride(d);
-      ovr.isDayOff = !allAlreadyOff;
-    }
-    saveState();
-    render();
-    showToast(!allAlreadyOff
-      ? '🌴 Kommendes Wochenende (Sa. & So.) als frei markiert!'
-      : '↩ Wochenende wieder für Aufgaben freigegeben.');
     return;
   }
 
-  if (action === 'task-force-active') {
-    const t = S.tasks.find(x => x.id === btn.dataset.id);
-    if (t) {
-      t.waitForLeadWindow = false;
-      t.forceActiveNow = true;
+  if (action === 'edit-quick-add-rem') {
+    const delta = Number(btn.dataset.min) || 30;
+    const remInp = document.getElementById('edit-task-rem-inp');
+    if (remInp) {
+      remInp.value = (Number(remInp.value) || 0) + delta;
+    }
+    return;
+  }
+
+  if (action === 'task-unpin') {
+    const task = S.tasks.find(x => x.id === btn.dataset.id);
+    if (task) {
+      task.pinnedSlot = null;
+      task.pinnedDurationMin = null;
+      task.notBefore = '';
+      task.notBeforeMin = null;
+      const dInp = document.getElementById('edit-task-pin-date');
+      const tInp = document.getElementById('edit-task-pin-time');
+      if (dInp) dInp.value = '';
+      if (tInp) tInp.value = '';
       saveState();
       render();
-      showToast(`▶ „${t.title}“ ist jetzt sofort im 10-Tage-Plan aktiv!`);
+      showToast(t('toastTaskUnpinned', { title: task.title }));
     }
+    return;
+  }
+
+  if (action === 'modal-task-postpone-day') {
+    const task = S.tasks.find(x => x.id === btn.dataset.id);
+    if (task) {
+      const baseDate = btn.dataset.date || toDateStr(new Date());
+      task.pinnedSlot = null;
+      task.pinnedDurationMin = null;
+      task.notBefore = addDays(baseDate, 1);
+      task.notBeforeMin = null;
+      UI.editModal = null;
+      saveState();
+      render();
+      showToast(t('toastTaskPostponed', { title: task.title, date: formatDateNice(task.notBefore) }));
+    }
+    return;
+  }
+
+  if (action === 'modal-task-postpone-week') {
+    const task = S.tasks.find(x => x.id === btn.dataset.id);
+    if (task) {
+      const todayStr = toDateStr(new Date());
+      const base = task.notBefore && task.notBefore > todayStr ? task.notBefore : todayStr;
+      task.pinnedSlot = null;
+      task.pinnedDurationMin = null;
+      task.notBefore = getNextMondayStr(base);
+      task.notBeforeMin = null;
+      UI.editModal = null;
+      saveState();
+      render();
+      showToast(t('toastTaskNextWeek', { title: task.title, date: formatDateNice(task.notBefore) }));
+    }
+    return;
+  }
+
+  if (action === 'modal-slot-keep-free') {
+    const dateStr = btn.dataset.date;
+    const startMin = Number(btn.dataset.start);
+    const endMin = Number(btn.dataset.end);
+    const dOvr = getDayOverride(dateStr);
+    dOvr.freeBlocks.push({
+      id: uid(),
+      startMin,
+      endMin,
+      title: t('freeTime')
+    });
+    if (UI.editModal && UI.editModal.id) {
+      const task = S.tasks.find(x => x.id === UI.editModal.id);
+      if (task && task.pinnedSlot && task.pinnedSlot.dateStr === dateStr && task.pinnedSlot.startMin === startMin) {
+        task.pinnedSlot = null;
+      }
+    }
+    UI.editModal = null;
+    saveState();
+    render();
+    showToast(t('toastSlotKeptFree', { start: minToTime(startMin), end: minToTime(endMin) }));
+    return;
+  }
+
+  if (action === 'modal-task-del') {
+    S.tasks = S.tasks.filter(x => x.id !== btn.dataset.id);
+    UI.editModal = null;
+    saveState();
+    render();
+    showToast(t('toastTaskDeleted'));
+    return;
+  }
+
+  if (action === 'modal-lec-toggle-attend') {
+    const lecId = btn.dataset.lecid;
+    const dateStr = btn.dataset.date;
+    const key = `${lecId}__${dateStr}`;
+    S.lectureStatus = S.lectureStatus || {};
+    if (S.lectureStatus[key] === 'attended') {
+      delete S.lectureStatus[key];
+      showToast(t('toastLecUnattended'));
+    } else {
+      S.lectureStatus[key] = 'attended';
+      const lec = S.lectures.find(l => l.id === lecId);
+      const subj = lec ? getSubject(lec.subjectId) : null;
+      const dur = lec ? Math.max(0, timeToMin(lec.end) - timeToMin(lec.start)) : 90;
+      showToast(t('toastLecAttended', { dur: formatDuration(dur), subject: subj ? subj.name : t('subjectFallback') }));
+    }
+    UI.editModal = null;
+    saveState();
+    render();
+    return;
+  }
+
+  if (action === 'modal-lec-skip') {
+    const lecId = btn.dataset.lecid;
+    const dateStr = btn.dataset.date;
+    const key = `${lecId}__${dateStr}`;
+    S.lectureStatus = S.lectureStatus || {};
+    S.lectureStatus[key] = 'skipped';
+    UI.editModal = null;
+    saveState();
+    render();
+    showToast(t('toastLecSkipped'));
+    return;
+  }
+
+  if (action === 'modal-lec-del') {
+    S.lectures = S.lectures.filter(x => x.id !== btn.dataset.id);
+    UI.editModal = null;
+    saveState();
+    render();
+    showToast(t('toastLecDeleted'));
+    return;
+  }
+
+  if (action === 'modal-test-del') {
+    const testId = btn.dataset.id;
+    S.tests = S.tests.filter(x => x.id !== testId);
+    S.tasks = S.tasks.filter(x => !(x.testId === testId && x.isTestPrep));
+    UI.editModal = null;
+    saveState();
+    render();
+    showToast(t('toastTestDeleted'));
+    return;
+  }
+
+  if (action === 'modal-ev-del') {
+    S.events = S.events.filter(x => x.id !== btn.dataset.id);
+    UI.editModal = null;
+    saveState();
+    render();
+    showToast(t('toastEventDeleted'));
+    return;
+  }
+
+  if (action === 'modal-del-freeblock') {
+    const dateStr = btn.dataset.date;
+    const fbId = btn.dataset.fbid;
+    const dOvr = getDayOverride(dateStr);
+    dOvr.freeBlocks = dOvr.freeBlocks.filter(x => x.id !== fbId);
+    UI.editModal = null;
+    saveState();
+    render();
+    showToast(t('toastFreeRemoved'));
     return;
   }
 
   if (action === 'task-done') {
-    const t = S.tasks.find(x => x.id === btn.dataset.id);
-    if (t) {
-      const addedMin = Number(t.remainingMinutes) || 0;
-      t.workedMinutes = (Number(t.workedMinutes) || 0) + addedMin;
-      t.done = true;
-      t.remainingMinutes = 0;
+    const task = S.tasks.find(x => x.id === btn.dataset.id);
+    if (task) {
+      const addedMin = Number(task.remainingMinutes) || 0;
+      task.workedMinutes = (Number(task.workedMinutes) || 0) + addedMin;
+      task.done = true;
+      task.remainingMinutes = 0;
+      task.pinnedSlot = null;
+      task.pinnedDurationMin = null;
+      task.notBefore = '';
+      task.notBeforeMin = null;
       saveState();
       render();
-      const subj = getSubject(t.subjectId);
-      showToast(`✓ „${t.title}“ fertig! +${formatDuration(addedMin)} auf ${subj.name} gebucht.`);
+      const subj = getSubject(task.subjectId);
+      showToast(t('toastTaskDone', { title: task.title, dur: formatDuration(addedMin), subject: subj.name }));
     }
     return;
   }
 
   if (action === 'block-complete') {
-    const t = S.tasks.find(x => x.id === btn.dataset.id);
+    const task = S.tasks.find(x => x.id === btn.dataset.id);
     const min = Number(btn.dataset.min) || 30;
-    if (t) {
-      const actualDone = Math.min(t.remainingMinutes, min);
-      t.workedMinutes = (Number(t.workedMinutes) || 0) + actualDone;
-      t.remainingMinutes = Math.max(0, t.remainingMinutes - actualDone);
-      const subj = getSubject(t.subjectId);
-      if (t.remainingMinutes === 0) {
-        t.done = true;
-        showToast(`✓ „${t.title}“ komplett fertig! (+${actualDone}m für ${subj.name})`);
+    if (task) {
+      const actualDone = Math.min(task.remainingMinutes, min);
+      task.workedMinutes = (Number(task.workedMinutes) || 0) + actualDone;
+      task.remainingMinutes = Math.max(0, task.remainingMinutes - actualDone);
+      const subj = getSubject(task.subjectId);
+      if (task.remainingMinutes === 0) {
+        task.done = true;
+        showToast(t('toastTaskDone', { title: task.title, dur: formatDuration(actualDone), subject: subj.name }));
       } else {
-        showToast(`✓ ${actualDone} Min. für ${subj.name} verbucht – noch ${formatDuration(t.remainingMinutes)} übrig.`);
+        showToast(t('toastProgressSavedWorked', { min: actualDone, subject: subj.name, rem: formatDuration(task.remainingMinutes) }));
       }
       saveState();
       render();
@@ -2631,37 +3060,28 @@ document.addEventListener('click', async e => {
   }
 
   if (action === 'task-postpone-day' || action === 'slot-postpone-day') {
-    const t = S.tasks.find(x => x.id === btn.dataset.id);
-    if (t) {
-      const baseDate = btn.dataset.date || (t.notBefore && t.notBefore > toDateStr(new Date()) ? t.notBefore : toDateStr(new Date()));
-      t.notBefore = addDays(baseDate, 1);
+    const task = S.tasks.find(x => x.id === btn.dataset.id);
+    if (task) {
+      const baseDate = btn.dataset.date || (task.notBefore && task.notBefore > toDateStr(new Date()) ? task.notBefore : toDateStr(new Date()));
+      task.pinnedSlot = null;
+      task.notBefore = addDays(baseDate, 1);
       saveState();
       render();
-      showToast(`⏭ „${t.title}“ auf ab ${formatDateNice(t.notBefore)} verschoben!`);
+      showToast(t('toastTaskPostponed', { title: task.title, date: formatDateNice(task.notBefore) }));
     }
     return;
   }
 
   if (action === 'task-postpone-week') {
-    const t = S.tasks.find(x => x.id === btn.dataset.id);
-    if (t) {
+    const task = S.tasks.find(x => x.id === btn.dataset.id);
+    if (task) {
       const todayStr = toDateStr(new Date());
-      const base = t.notBefore && t.notBefore > todayStr ? t.notBefore : todayStr;
-      t.notBefore = getNextMondayStr(base);
+      const base = task.notBefore && task.notBefore > todayStr ? task.notBefore : todayStr;
+      task.pinnedSlot = null;
+      task.notBefore = getNextMondayStr(base);
       saveState();
       render();
-      showToast(`📅 „${t.title}“ in die nächste Woche (ab ${formatDateNice(t.notBefore)}) verschoben!`);
-    }
-    return;
-  }
-
-  if (action === 'task-unpostpone') {
-    const t = S.tasks.find(x => x.id === btn.dataset.id);
-    if (t) {
-      t.notBefore = '';
-      saveState();
-      render();
-      showToast(`▶ „${t.title}“ wird wieder sofort eingeplant.`);
+      showToast(t('toastTaskNextWeek', { title: task.title, date: formatDateNice(task.notBefore) }));
     }
     return;
   }
@@ -2673,13 +3093,13 @@ document.addEventListener('click', async e => {
     S.lectureStatus = S.lectureStatus || {};
     if (S.lectureStatus[key] === 'attended') {
       delete S.lectureStatus[key];
-      showToast('Vorlesungs-Besuch wieder zurückgenommen.');
+      showToast(t('toastLecUnattended'));
     } else {
       S.lectureStatus[key] = 'attended';
       const lec = S.lectures.find(l => l.id === lecId);
       const subj = lec ? getSubject(lec.subjectId) : null;
       const dur = lec ? Math.max(0, timeToMin(lec.end) - timeToMin(lec.start)) : 90;
-      showToast(`✅ Vorlesung besucht! +${formatDuration(dur)} für ${subj ? subj.name : 'Fach'} gutgeschrieben.`);
+      showToast(t('toastLecAttended', { dur: formatDuration(dur), subject: subj ? subj.name : t('subjectFallback') }));
     }
     saveState();
     render();
@@ -2694,7 +3114,7 @@ document.addEventListener('click', async e => {
     S.lectureStatus[key] = 'skipped';
     saveState();
     render();
-    showToast('🚫 Vorlesung für diesen Tag gestrichen – freie Zeit wurde für Aufgaben neu verplant!');
+    showToast(t('toastLecSkipped'));
     return;
   }
 
@@ -2705,12 +3125,21 @@ document.addEventListener('click', async e => {
     if (S.lectureStatus) delete S.lectureStatus[key];
     saveState();
     render();
-    showToast('↩ Vorlesung wieder im Tagesplan aktiviert.');
+    showToast(t('toastLecRestored'));
     return;
   }
 
-  if (action === 'close-modal' || action === 'close-modal-bg') {
-    if (action === 'close-modal-bg' && e.target !== btn) return;
+  if (action === 'close-modal') {
+    UI.progressModalTaskId = null;
+    UI.editModal = null;
+    render();
+    return;
+  }
+
+  if (action === 'close-modal-bg') {
+    const startedOnBackdrop = modalBackdropMouseDown;
+    modalBackdropMouseDown = false;
+    if (!startedOnBackdrop || e.target !== btn) return;
     UI.progressModalTaskId = null;
     UI.editModal = null;
     render();
@@ -2739,23 +3168,11 @@ document.addEventListener('click', async e => {
     return;
   }
 
-  if (action === 'task-reopen') {
-    const t = S.tasks.find(x => x.id === btn.dataset.id);
-    if (t) {
-      t.done = false;
-      t.remainingMinutes = t.totalMinutes || 60;
-      saveState();
-      render();
-      showToast(`Aufgabe „${t.title}“ wieder in den Plan aufgenommen.`);
-    }
-    return;
-  }
-
   if (action === 'task-del') {
     S.tasks = S.tasks.filter(x => x.id !== btn.dataset.id);
     saveState();
     render();
-    showToast('Aufgabe gelöscht & Plan aktualisiert.');
+    showToast(t('toastTaskDeleted'));
     return;
   }
 
@@ -2770,7 +3187,7 @@ document.addEventListener('click', async e => {
       sorted.forEach((s, i) => { s.baseRank = i + 1; });
       saveState();
       render();
-      showToast('Grund-Priorität der Fächer angepasst!');
+      showToast(t('toastSubjRankChanged'));
     }
     return;
   }
@@ -2779,22 +3196,22 @@ document.addEventListener('click', async e => {
     const id = btn.dataset.id;
     S.subjects = S.subjects.filter(s => s.id !== id);
     S.subjects.sort((a, b) => a.baseRank - b.baseRank).forEach((s, i) => { s.baseRank = i + 1; });
-    S.tasks = S.tasks.filter(t => t.subjectId !== id);
-    S.tests = S.tests.filter(t => t.subjectId !== id);
+    S.tasks = S.tasks.filter(x => x.subjectId !== id);
+    S.tests = S.tests.filter(x => x.subjectId !== id);
     S.lectures = S.lectures.filter(l => l.subjectId !== id);
     saveState();
     render();
-    showToast('Fach gelöscht.');
+    showToast(t('toastSubjDeleted'));
     return;
   }
 
   if (action === 'test-del') {
     const testId = btn.dataset.id;
     S.tests = S.tests.filter(x => x.id !== testId);
-    S.tasks = S.tasks.filter(t => !(t.testId === testId && t.isTestPrep));
+    S.tasks = S.tasks.filter(x => !(x.testId === testId && x.isTestPrep));
     saveState();
     render();
-    showToast('Test/Klausur entfernt & Prioritäten neu berechnet.');
+    showToast(t('toastTestDeleted'));
     return;
   }
 
@@ -2802,7 +3219,7 @@ document.addEventListener('click', async e => {
     S.lectures = S.lectures.filter(x => x.id !== btn.dataset.id);
     saveState();
     render();
-    showToast('Vorlesung entfernt.');
+    showToast(t('toastLecDeleted'));
     return;
   }
 
@@ -2810,16 +3227,16 @@ document.addEventListener('click', async e => {
     S.events = S.events.filter(x => x.id !== btn.dataset.id);
     saveState();
     render();
-    showToast('Außer-Haus-Termin entfernt.');
+    showToast(t('toastEventDeleted'));
     return;
   }
 
   if (action === 'reset-all') {
-    if (confirm('Wirklich alle Plan-Daten dieses Accounts zurücksetzen?')) {
+    if (confirm(t('confirmResetAll'))) {
       S = normalizeStateObject(null);
       saveState();
       render();
-      showToast('Alle Daten zurückgesetzt.');
+      showToast(t('toastResetAll'));
     }
     return;
   }
@@ -2827,12 +3244,21 @@ document.addEventListener('click', async e => {
 
 document.addEventListener('change', e => {
   const el = e.target;
-  if (el.id === 'filter-subj-sel') {
-    UI.filterSubjectId = el.value;
-    render();
-  } else if (el.id === 'new-task-testid-sel') {
-    const wrap = document.getElementById('new-task-wait-wrap');
-    if (wrap) wrap.style.display = el.value ? 'flex' : 'none';
+  if (el.id === 'cal-jump-date') {
+    if (el.value) {
+      UI.viewStartDate = getMondayOfWeek(el.value);
+      UI.selectedDayStr = el.value;
+      render();
+    }
+  } else if (el.id === 'create-task-start' || el.id === 'create-task-end') {
+    const form = document.getElementById('create-modal-form');
+    if (form && form.elements.start && form.elements.end && form.elements.minutes) {
+      const sMin = timeToMin(form.elements.start.value);
+      const eMin = timeToMin(form.elements.end.value);
+      if (eMin > sMin) {
+        form.elements.minutes.value = eMin - sMin;
+      }
+    }
   } else if (el.id === 'edit-lec-online-chk') {
     const row = document.getElementById('edit-lec-transit-row');
     if (row) row.style.opacity = el.checked ? '0.45' : '1';
@@ -2843,42 +3269,6 @@ document.addEventListener('change', e => {
       saveState();
       render();
     }
-  } else if (el.dataset.action === 'subj-cp') {
-    const subj = S.subjects.find(s => s.id === el.dataset.id);
-    if (subj) {
-      subj.cp = Math.max(0, Number(el.value) || 0);
-      saveState();
-      render();
-      showToast(`CP für ${subj.name} auf ${subj.cp} aktualisiert.`);
-    }
-  } else if (el.dataset.action === 'task-rel-change') {
-    const t = S.tasks.find(x => x.id === el.dataset.id);
-    if (t) {
-      t.relevance = Number(el.value) || 3;
-      saveState();
-      render();
-      showToast(`Priorität von „${t.title}“ auf ${t.relevance}/5 gesetzt.`);
-    }
-  } else if (el.dataset.action === 'test-leaddays-change') {
-    const test = S.tests.find(x => x.id === el.dataset.id);
-    if (test) {
-      test.leadDays = Math.max(1, Number(el.value) || 14);
-      saveState();
-      render();
-      showToast(`Vorbereitungs-Start für „${test.title}“ auf ${test.leadDays} Tage vorher gesetzt.`);
-    }
-  } else if (el.id === 'test-type-sel') {
-    const leadInp = document.getElementById('test-leaddays-inp');
-    const durWrap = document.getElementById('test-dur-wrap');
-    if (leadInp) {
-      leadInp.value = el.value === 'exam' ? (S.settings.examPrepLeadDays || 14) : (S.settings.bonusPrepLeadDays || 7);
-    }
-    if (durWrap) {
-      durWrap.style.opacity = el.value === 'bonus_submission' ? '0.4' : '1';
-    }
-  } else if (el.id === 'ev-allday-chk') {
-    const row = document.getElementById('ev-time-row');
-    if (row) row.style.display = el.checked ? 'none' : 'grid';
   } else if (el.id === 'import-json-inp') {
     const file = el.files && el.files[0];
     if (!file) return;
@@ -2889,9 +3279,9 @@ document.addEventListener('change', e => {
         S = normalizeStateObject(parsed);
         saveState();
         render();
-        showToast('Plan erfolgreich importiert!');
+        showToast(t('toastBackupImported'));
       } catch (err) {
-        showToast('Ungültige JSON-Datei.');
+        showToast(t('toastInvalidJson'));
       }
     };
     reader.readAsText(file);
@@ -2917,7 +3307,7 @@ document.addEventListener('submit', async e => {
       const resp = await syncWithNetlify('auth');
       if (!resp || !resp.ok) {
         SESSION = null;
-        UI.authError = resp?.error || 'Anmeldung fehlgeschlagen.';
+        UI.authError = resp?.error || t('errLoginFailed');
         render();
         return;
       }
@@ -2926,7 +3316,7 @@ document.addEventListener('submit', async e => {
       saveState(true);
       await refreshServerUsersList();
       render();
-      showToast(`Angemeldet als ${username}`);
+      showToast(t('toastSignedIn', { user: username }));
       return;
     }
 
@@ -2934,7 +3324,7 @@ document.addEventListener('submit', async e => {
     const existingLocal = reg[uKey];
 
     if (existingLocal && existingLocal.passHash && existingLocal.passHash !== passHash) {
-      UI.authError = 'Falsches Passwort für diesen Benutzernamen.';
+      UI.authError = t('errWrongPassword');
       render();
       return;
     }
@@ -2944,144 +3334,34 @@ document.addEventListener('submit', async e => {
     S = loadStateForCurrentUser();
     saveState();
     render();
-    showToast(`Angemeldet als ${username}`);
+    showToast(t('toastSignedIn', { user: username }));
     return;
   }
 
-  if (form.id === 'quick-task-form') {
+  if (form.id === 'add-subject-form' || form.id === 'create-subject-form') {
     const f = form.elements;
-    if (!f.subjectId || !f.subjectId.value) return;
-    const min = Math.max(5, Number(f.minutes.value) || 60);
-    const rel = Number(f.relevance.value) || 3;
-    const waitWindow = !!(f.testId.value && f.waitForLeadWindow && f.waitForLeadWindow.checked);
-    const newTask = {
-      id: uid(),
-      title: f.title.value.trim(),
-      subjectId: f.subjectId.value,
-      relevance: rel,
-      totalMinutes: min,
-      remainingMinutes: min,
-      workedMinutes: 0,
-      notBefore: '',
-      due: f.due.value || '',
-      testId: f.testId.value || '',
-      isTestPrep: !!f.testId.value,
-      waitForLeadWindow: waitWindow,
-      done: false
-    };
-    if (!newTask.title) return;
-    S.tasks.push(newTask);
-    saveState();
-    render();
-    showToast(`Aufgabe „${newTask.title}“ (Prio ${rel}/5) sofort eingeplant!`);
-    return;
-  }
-
-  if (form.id === 'add-subject-form') {
-    const f = form.elements;
-    const name = f.name.value.trim();
-    if (!name) return;
+    const name = f.name ? f.name.value.trim() : '';
+    if (!name) {
+      showToast(t('valNeedName'));
+      if (f.name) f.name.focus();
+      return;
+    }
+    const cpVal = Number(String(f.cp?.value || '6').replace(',', '.'));
+    const newId = 'subj_' + uid();
     S.subjects.push({
-      id: 'subj_' + uid(),
+      id: newId,
       name,
-      color: f.color.value || '#3b82f6',
-      cp: Number(f.cp.value) || 6,
+      color: f.color?.value || '#3b82f6',
+      cp: (cpVal > 0 && !isNaN(cpVal)) ? cpVal : 6,
       baseRank: S.subjects.length + 1
     });
-    saveState();
-    render();
-    showToast(`Fach „${name}“ hinzugefügt!`);
-    return;
-  }
-
-  if (form.id === 'add-test-form') {
-    const f = form.elements;
-    if (!f.subjectId || !f.subjectId.value) return;
-    const testId = uid();
-    const title = f.title.value.trim();
-    const prepHours = Math.max(0, Number(f.prepHours.value) || 0);
-    const prepMin = Math.round(prepHours * 60);
-    const type = f.type.value;
-    const leadDays = Math.max(1, Number(f.leadDays.value) || (type === 'exam' ? 14 : 7));
-
-    const newTest = {
-      id: testId,
-      type,
-      subjectId: f.subjectId.value,
-      title,
-      date: f.date.value,
-      start: f.start.value || '10:00',
-      durationMin: type === 'bonus_submission' ? 0 : (Number(f.durationMin.value) || 45),
-      relevance: Number(f.relevance.value) || 3,
-      difficulty: Number(f.difficulty.value) || 3,
-      leadDays
-    };
-    S.tests.push(newTest);
-
-    if (prepMin > 0) {
-      S.tasks.push({
-        id: uid(),
-        title: type === 'bonus_submission' ? `Bearbeitung: ${title}` : `Vorbereitung: ${title}`,
-        subjectId: newTest.subjectId,
-        relevance: newTest.relevance,
-        totalMinutes: prepMin,
-        remainingMinutes: prepMin,
-        workedMinutes: 0,
-        notBefore: '',
-        due: newTest.date,
-        testId: testId,
-        isTestPrep: true,
-        waitForLeadWindow: true,
-        done: false
-      });
+    UI.selectedSubjectId = newId;
+    if (form.id === 'create-subject-form') {
+      UI.editModal = null;
     }
-
     saveState();
     render();
-    showToast(`Gespeichert! Vorbereitung startet automatisch ${leadDays} Tage vor dem Termin.`);
-    return;
-  }
-
-  if (form.id === 'add-lecture-form') {
-    const f = form.elements;
-    if (!f.subjectId || !f.subjectId.value) return;
-    const roomStr = f.room.value.trim();
-    const online = f.isOnline.checked || /online|zoom|teams/i.test(roomStr);
-    S.lectures.push({
-      id: uid(),
-      subjectId: f.subjectId.value,
-      title: f.title.value.trim(),
-      weekday: Number(f.weekday.value),
-      start: f.start.value,
-      end: f.end.value,
-      room: roomStr,
-      isOnline: online,
-      transitBeforeMin: online ? 0 : (S.settings.transitBufferMin ?? 20),
-      transitAfterMin: online ? 0 : (S.settings.transitBufferMin ?? 20)
-    });
-    saveState();
-    render();
-    showToast(online ? '💻 Online-Vorlesung gespeichert (ohne Wegezeit)!' : '🏛️ Vorlesung gespeichert!');
-    return;
-  }
-
-  if (form.id === 'add-event-form') {
-    const f = form.elements;
-    const sDate = f.startDate.value;
-    const eDate = f.endDate.value && f.endDate.value >= sDate ? f.endDate.value : sDate;
-    S.events.push({
-      id: uid(),
-      title: f.title.value.trim(),
-      startDate: sDate,
-      endDate: eDate,
-      allDay: f.allDay.checked,
-      start: f.start.value || '17:00',
-      end: f.end.value || '19:00',
-      needsTransit: !f.noTransit?.checked
-    });
-    saveState();
-    render();
-    showToast('Termin gespeichert & Lernblöcke verschoben!');
+    showToast(t('toastSubjCreated', { name }));
     return;
   }
 
@@ -3103,49 +3383,297 @@ document.addEventListener('submit', async e => {
     S.settings.horizonDays = Number(f.horizonDays.value) || 10;
     saveState();
     render();
-    showToast('Einstellungen gespeichert & Lernplan neu berechnet!');
+    showToast(t('toastSettingsSaved'));
     return;
   }
 
   if (form.id === 'progress-modal-form') {
-    const t = S.tasks.find(x => x.id === UI.progressModalTaskId);
+    const task = S.tasks.find(x => x.id === UI.progressModalTaskId);
     const justWorked = Math.max(0, Number(form.elements.justWorkedMinutes.value) || 0);
     const rem = Math.max(0, Number(form.elements.remainingMinutes.value) || 0);
-    if (t) {
-      t.workedMinutes = (Number(t.workedMinutes) || 0) + justWorked;
-      t.remainingMinutes = rem;
+    if (task) {
+      task.workedMinutes = (Number(task.workedMinutes) || 0) + justWorked;
+      task.remainingMinutes = rem;
       if (rem === 0) {
-        t.done = true;
+        task.done = true;
       }
       UI.progressModalTaskId = null;
       saveState();
       render();
-      const subj = getSubject(t.subjectId);
-      showToast(`Gespeichert! ${justWorked > 0 ? `+${justWorked} Min. für ${subj.name} gebucht. ` : ''}Restzeit: ${formatDuration(rem)}.`);
+      const subj = getSubject(task.subjectId);
+      showToast(justWorked > 0
+        ? t('toastProgressSavedWorked', { min: justWorked, subject: subj.name, rem: formatDuration(rem) })
+        : t('toastProgressSaved', { rem: formatDuration(rem) }));
     }
     return;
   }
 
-  /* --- Edit-Formulare speichern (Punkt 2, 3, 4) --- */
+  /* --- Save edit modals --- */
   if (form.id === 'edit-task-form') {
     const f = form.elements;
-    const t = S.tasks.find(x => x.id === f.id.value);
-    if (t) {
-      t.title = f.title.value.trim() || t.title;
-      t.subjectId = f.subjectId.value;
-      t.relevance = Number(f.relevance.value) || 3;
-      t.remainingMinutes = Math.max(0, Number(f.remainingMinutes.value) || 0);
-      t.workedMinutes = Math.max(0, Number(f.workedMinutes.value) || 0);
-      t.totalMinutes = Math.max(t.totalMinutes || 60, t.remainingMinutes + t.workedMinutes);
-      t.due = f.due.value || '';
-      t.testId = f.testId.value || '';
-      t.waitForLeadWindow = !!(t.testId && f.waitForLeadWindow.checked);
-      if (!t.waitForLeadWindow) t.forceActiveNow = true;
-      t.done = t.remainingMinutes === 0;
+    const task = S.tasks.find(x => x.id === f.id.value);
+    if (task) {
+      const title = f.title ? f.title.value.trim() : '';
+      if (!title) {
+        showToast(t('valNeedTitle'));
+        if (f.title) f.title.focus();
+        return;
+      }
+      task.title = title;
+      task.subjectId = f.subjectId.value;
+      task.relevance = Number(f.relevance.value) || 3;
+      task.remainingMinutes = Math.max(0, Number(f.remainingMinutes.value) || 0);
+      task.workedMinutes = Math.max(0, Number(f.workedMinutes.value) || 0);
+      task.totalMinutes = Math.max(task.totalMinutes || 60, task.remainingMinutes + task.workedMinutes);
+      task.due = f.due.value || '';
+      task.testId = f.testId.value || '';
+      task.waitForLeadWindow = !!(task.testId && f.waitForLeadWindow.checked);
+      if (!task.waitForLeadWindow) task.forceActiveNow = true;
+
+      const pinDate = f.pinDate ? f.pinDate.value : '';
+      const pinStart = f.pinStart ? f.pinStart.value : '';
+      if (pinDate && pinStart) {
+        const pStartMin = timeToMin(pinStart);
+        task.pinnedSlot = { dateStr: pinDate, startMin: pStartMin };
+        task.notBefore = pinDate;
+        task.notBeforeMin = pStartMin;
+      } else {
+        if (task.pinnedSlot) {
+          task.notBefore = '';
+          task.notBeforeMin = null;
+        }
+        task.pinnedSlot = null;
+        task.pinnedDurationMin = null;
+      }
+
+      task.done = task.remainingMinutes === 0;
+      if (task.done) {
+        task.pinnedSlot = null;
+        task.pinnedDurationMin = null;
+        task.notBefore = '';
+        task.notBeforeMin = null;
+      }
+
       UI.editModal = null;
       saveState();
       render();
-      showToast(`✏️ Aufgabe „${t.title}“ aktualisiert!`);
+      showToast(task.pinnedSlot
+        ? t('toastTaskPinnedSave', { title: task.title, date: formatDateNice(task.pinnedSlot.dateStr), time: minToTime(task.pinnedSlot.startMin) })
+        : t('toastTaskUpdated', { title: task.title }));
+    }
+    return;
+  }
+
+  if (form.id === 'edit-freeblock-form') {
+    const f = form.elements;
+    const dateStr = f.dateStr.value;
+    const fbId = f.fbId.value;
+    const sMin = timeToMin(f.start.value);
+    const eMin = timeToMin(f.end.value);
+    if (eMin <= sMin) {
+      showToast(t('valEndAfterStart'));
+      return;
+    }
+    const dOvr = getDayOverride(dateStr);
+    const fb = dOvr.freeBlocks.find(x => x.id === fbId);
+    if (fb) {
+      fb.title = f.title.value.trim() || t('freeTime');
+      fb.startMin = sMin;
+      fb.endMin = eMin;
+    }
+    UI.editModal = null;
+    saveState();
+    render();
+    showToast(t('toastFreeUpdated'));
+    return;
+  }
+
+  if (form.id === 'create-modal-form') {
+    const f = form.elements;
+    const tab = f.createTab.value;
+
+    if (tab === 'task') {
+      if (!f.subjectId || !f.subjectId.value) {
+        showToast(t('valNeedSubject'));
+        return;
+      }
+      const title = f.title ? f.title.value.trim() : '';
+      if (!title) {
+        showToast(t('valNeedTitle'));
+        if (f.title) f.title.focus();
+        return;
+      }
+      const min = Math.max(5, Number(f.minutes?.value) || 60);
+      const rel = Number(f.relevance?.value) || 3;
+      const pinChecked = !!(f.pinToSlot && f.pinToSlot.checked);
+      const pinDate = f.date ? f.date.value : '';
+      const pinStart = f.start ? f.start.value : '';
+      const isPinned = !!(pinChecked && pinDate && pinStart);
+      const pStartMin = isPinned ? timeToMin(pinStart) : null;
+
+      S.tasks.push({
+        id: uid(),
+        title,
+        subjectId: f.subjectId.value,
+        relevance: rel,
+        totalMinutes: min,
+        remainingMinutes: min,
+        workedMinutes: 0,
+        notBefore: isPinned ? pinDate : '',
+        notBeforeMin: isPinned ? pStartMin : null,
+        due: f.due ? (f.due.value || '') : '',
+        testId: '',
+        isTestPrep: false,
+        waitForLeadWindow: false,
+        pinnedSlot: isPinned ? { dateStr: pinDate, startMin: pStartMin } : null,
+        pinnedDurationMin: null,
+        done: false
+      });
+      UI.editModal = null;
+      saveState();
+      render();
+      showToast(isPinned ? t('toastTaskCreatedPinned', { title }) : t('toastTaskCreated', { title }));
+      return;
+    }
+
+    if (tab === 'lecture') {
+      if (!f.subjectId || !f.subjectId.value) {
+        showToast(t('valNeedSubject'));
+        return;
+      }
+      const title = f.title ? f.title.value.trim() : '';
+      if (!title) {
+        showToast(t('valNeedTitle'));
+        if (f.title) f.title.focus();
+        return;
+      }
+      if (timeToMin(f.end?.value) <= timeToMin(f.start?.value)) {
+        showToast(t('valEndAfterStart'));
+        return;
+      }
+      const roomStr = f.room ? f.room.value.trim() : '';
+      const online = (f.isOnline && f.isOnline.checked) || /online|zoom|teams/i.test(roomStr);
+      S.lectures.push({
+        id: uid(),
+        subjectId: f.subjectId.value,
+        title,
+        weekday: Number(f.weekday.value),
+        start: f.start.value,
+        end: f.end.value,
+        room: roomStr,
+        isOnline: online,
+        transitBeforeMin: online ? 0 : (S.settings.transitBufferMin ?? 20),
+        transitAfterMin: online ? 0 : (S.settings.transitBufferMin ?? 20)
+      });
+      UI.editModal = null;
+      saveState();
+      render();
+      showToast(t('toastLecCreated', { title }));
+      return;
+    }
+
+    if (tab === 'test') {
+      if (!f.subjectId || !f.subjectId.value) {
+        showToast(t('valNeedSubject'));
+        return;
+      }
+      const title = f.title ? f.title.value.trim() : '';
+      if (!title) {
+        showToast(t('valNeedTitle'));
+        if (f.title) f.title.focus();
+        return;
+      }
+      const dateVal = f.date?.value || toDateStr(new Date());
+      const testId = uid();
+      const type = f.testType.value;
+      const prepHours = Math.max(0, Number(String(f.prepHours?.value || '0').replace(',', '.')) || 0);
+      const prepMin = Math.round(prepHours * 60);
+      const leadDays = Math.max(1, Number(f.leadDays?.value) || (type === 'exam' ? 14 : 7));
+
+      const newTest = {
+        id: testId,
+        type,
+        subjectId: f.subjectId.value,
+        title,
+        date: dateVal,
+        start: f.start?.value || '10:00',
+        durationMin: type === 'bonus_submission' ? 0 : (Number(f.durationMin?.value) || 45),
+        relevance: Number(f.relevance?.value) || 3,
+        difficulty: Number(f.difficulty?.value) || 3,
+        leadDays
+      };
+      S.tests.push(newTest);
+
+      if (prepMin > 0) {
+        S.tasks.push({
+          id: uid(),
+          title: type === 'bonus_submission' ? `${t('workPrefix')}: ${title}` : `${t('prepPrefix')}: ${title}`,
+          subjectId: newTest.subjectId,
+          relevance: newTest.relevance,
+          totalMinutes: prepMin,
+          remainingMinutes: prepMin,
+          workedMinutes: 0,
+          notBefore: '',
+          notBeforeMin: null,
+          due: newTest.date,
+          testId,
+          isTestPrep: true,
+          waitForLeadWindow: true,
+          pinnedSlot: null,
+          pinnedDurationMin: null,
+          done: false
+        });
+      }
+      UI.editModal = null;
+      saveState();
+      render();
+      showToast(t('toastTestCreated', { title }));
+      return;
+    }
+
+    if (tab === 'event') {
+      const title = f.title?.value.trim() || t('freeTime');
+      const dateStr = f.date?.value || toDateStr(new Date());
+      const kind = f.eventKind ? f.eventKind.value : 'freeblock';
+      const isAllDay = !!(f.allDay && f.allDay.checked);
+      const sMin = timeToMin(f.start?.value || '14:00');
+      const eMin = timeToMin(f.end?.value || '15:00');
+
+      if (!isAllDay && eMin <= sMin) {
+        showToast(t('valEndAfterStart'));
+        return;
+      }
+
+      if (kind === 'freeblock' && !isAllDay) {
+        const dOvr = getDayOverride(dateStr);
+        dOvr.freeBlocks.push({
+          id: uid(),
+          startMin: sMin,
+          endMin: eMin,
+          title
+        });
+        UI.editModal = null;
+        saveState();
+        render();
+        showToast(t('toastFreeCreated', { title }));
+        return;
+      }
+
+      S.events.push({
+        id: uid(),
+        title,
+        startDate: dateStr,
+        endDate: dateStr,
+        allDay: isAllDay,
+        start: f.start?.value || '17:00',
+        end: f.end?.value || '19:00',
+        needsTransit: kind !== 'freeblock'
+      });
+      UI.editModal = null;
+      saveState();
+      render();
+      showToast(t('toastEventCreated', { title }));
+      return;
     }
     return;
   }
@@ -3154,21 +3682,28 @@ document.addEventListener('submit', async e => {
     const f = form.elements;
     const test = S.tests.find(x => x.id === f.id.value);
     if (test) {
+      const title = f.title ? f.title.value.trim() : '';
+      if (!title) {
+        showToast(t('valNeedTitle'));
+        if (f.title) f.title.focus();
+        return;
+      }
       test.type = f.type.value;
       test.subjectId = f.subjectId.value;
-      test.title = f.title.value.trim() || test.title;
-      test.date = f.date.value;
+      test.title = title;
+      test.date = f.date.value || test.date;
       test.start = f.start.value || '10:00';
       test.durationMin = test.type === 'bonus_submission' ? 0 : (Number(f.durationMin.value) || 45);
       test.relevance = Number(f.relevance.value) || 3;
       test.difficulty = Number(f.difficulty.value) || 3;
       test.leadDays = Math.max(1, Number(f.leadDays.value) || 14);
 
-      const prepMin = Math.round((Math.max(0, Number(f.prepHours.value) || 0)) * 60);
+      const prepHoursNum = Number(String(f.prepHours?.value || '0').replace(',', '.')) || 0;
+      const prepMin = Math.round(Math.max(0, prepHoursNum) * 60);
       let linkedTask = S.tasks.find(x => x.testId === test.id && shouldTaskWaitForLeadWindow(x)) || S.tasks.find(x => x.testId === test.id && x.isTestPrep);
 
       if (linkedTask) {
-        linkedTask.title = test.type === 'bonus_submission' ? `Bearbeitung: ${test.title}` : `Vorbereitung: ${test.title}`;
+        linkedTask.title = test.type === 'bonus_submission' ? `${t('workPrefix')}: ${test.title}` : `${t('prepPrefix')}: ${test.title}`;
         linkedTask.subjectId = test.subjectId;
         linkedTask.relevance = test.relevance;
         linkedTask.due = test.date;
@@ -3178,17 +3713,20 @@ document.addEventListener('submit', async e => {
       } else if (prepMin > 0) {
         S.tasks.push({
           id: uid(),
-          title: test.type === 'bonus_submission' ? `Bearbeitung: ${test.title}` : `Vorbereitung: ${test.title}`,
+          title: test.type === 'bonus_submission' ? `${t('workPrefix')}: ${test.title}` : `${t('prepPrefix')}: ${test.title}`,
           subjectId: test.subjectId,
           relevance: test.relevance,
           totalMinutes: prepMin,
           remainingMinutes: prepMin,
           workedMinutes: 0,
           notBefore: '',
+          notBeforeMin: null,
           due: test.date,
           testId: test.id,
           isTestPrep: true,
           waitForLeadWindow: true,
+          pinnedSlot: null,
+          pinnedDurationMin: null,
           done: false
         });
       }
@@ -3196,7 +3734,7 @@ document.addEventListener('submit', async e => {
       UI.editModal = null;
       saveState();
       render();
-      showToast(`✏️ Prüfung „${test.title}“ aktualisiert!`);
+      showToast(t('toastTestUpdated', { title: test.title }));
     }
     return;
   }
@@ -3205,8 +3743,18 @@ document.addEventListener('submit', async e => {
     const f = form.elements;
     const lec = S.lectures.find(x => x.id === f.id.value);
     if (lec) {
+      const title = f.title ? f.title.value.trim() : '';
+      if (!title) {
+        showToast(t('valNeedTitle'));
+        if (f.title) f.title.focus();
+        return;
+      }
+      if (timeToMin(f.end.value) <= timeToMin(f.start.value)) {
+        showToast(t('valEndAfterStart'));
+        return;
+      }
       lec.subjectId = f.subjectId.value;
-      lec.title = f.title.value.trim() || lec.title;
+      lec.title = title;
       lec.weekday = Number(f.weekday.value);
       lec.start = f.start.value;
       lec.end = f.end.value;
@@ -3217,7 +3765,7 @@ document.addEventListener('submit', async e => {
       UI.editModal = null;
       saveState();
       render();
-      showToast(`✏️ Vorlesung „${lec.title}“ aktualisiert!`);
+      showToast(t('toastLecUpdated', { title: lec.title }));
     }
     return;
   }
@@ -3226,8 +3774,18 @@ document.addEventListener('submit', async e => {
     const f = form.elements;
     const ev = S.events.find(x => x.id === f.id.value);
     if (ev) {
-      ev.title = f.title.value.trim() || ev.title;
-      ev.startDate = f.startDate.value;
+      const title = f.title ? f.title.value.trim() : '';
+      if (!title) {
+        showToast(t('valNeedTitle'));
+        if (f.title) f.title.focus();
+        return;
+      }
+      if (!f.allDay.checked && timeToMin(f.end.value) <= timeToMin(f.start.value)) {
+        showToast(t('valEndAfterStart'));
+        return;
+      }
+      ev.title = title;
+      ev.startDate = f.startDate.value || ev.startDate;
       ev.endDate = f.endDate.value && f.endDate.value >= ev.startDate ? f.endDate.value : ev.startDate;
       ev.allDay = f.allDay.checked;
       ev.start = f.start.value || '17:00';
@@ -3236,7 +3794,7 @@ document.addEventListener('submit', async e => {
       UI.editModal = null;
       saveState();
       render();
-      showToast(`✏️ Termin „${ev.title}“ aktualisiert!`);
+      showToast(t('toastEventUpdated', { title: ev.title }));
     }
     return;
   }
@@ -3245,13 +3803,20 @@ document.addEventListener('submit', async e => {
     const f = form.elements;
     const subj = S.subjects.find(x => x.id === f.id.value);
     if (subj) {
-      subj.name = f.name.value.trim() || subj.name;
-      subj.cp = Math.max(0, Number(f.cp.value) || 6);
+      const name = f.name ? f.name.value.trim() : '';
+      if (!name) {
+        showToast(t('valNeedName'));
+        if (f.name) f.name.focus();
+        return;
+      }
+      const cpVal = Number(String(f.cp?.value || '6').replace(',', '.'));
+      subj.name = name;
+      subj.cp = (cpVal >= 0 && !isNaN(cpVal)) ? cpVal : 6;
       subj.color = f.color.value || subj.color;
       UI.editModal = null;
       saveState();
       render();
-      showToast(`✏️ Fach „${subj.name}“ aktualisiert!`);
+      showToast(t('toastSubjUpdated', { name: subj.name }));
     }
     return;
   }
@@ -3260,12 +3825,16 @@ document.addEventListener('submit', async e => {
     const f = form.elements;
     const dateStr = f.dateStr.value;
     const bufKey = f.bufferKey.value;
+    const secBufKey = f.secondaryBufferKey ? f.secondaryBufferKey.value : '';
     const lecId = f.lectureId.value;
     const pos = f.position.value;
     const min = Math.max(0, Number(f.minutes.value) || 0);
 
     const dOvr = getDayOverride(dateStr);
     dOvr.bufferOverrides[bufKey] = min;
+    if (secBufKey) {
+      dOvr.bufferOverrides[secBufKey] = 0;
+    }
 
     if (lecId && f.applyToLectureAlways && f.applyToLectureAlways.checked) {
       const lec = S.lectures.find(x => x.id === lecId);
@@ -3278,7 +3847,7 @@ document.addEventListener('submit', async e => {
     UI.editModal = null;
     saveState();
     render();
-    showToast(min === 0 ? '🚶 Wegezeit gelöscht!' : `🚶 Wegezeit auf ${min} Min. gesetzt!`);
+    showToast(min === 0 ? t('toastTransitDeleted') : t('toastTransitSet', { min }));
     return;
   }
 
@@ -3297,7 +3866,7 @@ document.addEventListener('submit', async e => {
     UI.editModal = null;
     saveState();
     render();
-    showToast(min === 0 ? '☕ Erholungspause gelöscht!' : `☕ Erholungspause auf ${min} Min. gesetzt!`);
+    showToast(min === 0 ? t('toastBreakDeleted') : t('toastBreakSet', { min }));
     return;
   }
 
@@ -3306,18 +3875,20 @@ document.addEventListener('submit', async e => {
     const dateStr = f.dateStr.value;
     const sMin = timeToMin(f.start.value);
     const eMin = timeToMin(f.end.value);
-    if (eMin > sMin) {
-      const dOvr = getDayOverride(dateStr);
-      dOvr.freeBlocks.push({
-        id: uid(),
-        startMin: sMin,
-        endMin: eMin,
-        title: f.title.value.trim() || 'Freizeit'
-      });
-      saveState();
-      render();
-      showToast(`🌴 Block ${f.start.value}–${f.end.value} Uhr freigehalten!`);
+    if (eMin <= sMin) {
+      showToast(t('valEndAfterStart'));
+      return;
     }
+    const dOvr = getDayOverride(dateStr);
+    dOvr.freeBlocks.push({
+      id: uid(),
+      startMin: sMin,
+      endMin: eMin,
+      title: f.title.value.trim() || t('freeTime')
+    });
+    saveState();
+    render();
+    showToast(t('toastSlotKeptFree', { start: f.start.value, end: f.end.value }));
     return;
   }
 
@@ -3333,10 +3904,399 @@ document.addEventListener('submit', async e => {
     UI.editModal = null;
     saveState();
     render();
-    showToast(`⚙️ Tages-Einstellungen für ${formatDateNice(dateStr)} gespeichert!`);
+    showToast(t('toastDaySaved', { date: formatDateNice(dateStr) }));
     return;
   }
 });
+
+// Escape-Taste schließt offene Modals
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && (UI.editModal || UI.progressModalTaskId)) {
+    UI.editModal = null;
+    UI.progressModalTaskId = null;
+    render();
+  }
+});
+
+/* ==========================================================================
+   Kalender-Interaktionen: Drag & Drop (Lernblöcke) + Click/Drag (Neu erstellen)
+   ========================================================================== */
+
+let CAL_INTERACT = null;
+
+function snapTo15(min) {
+  return Math.round(min / 15) * 15;
+}
+
+function findDayColAtX(clientX) {
+  const cols = document.querySelectorAll('.cal-day-col');
+  for (const col of cols) {
+    const r = col.getBoundingClientRect();
+    if (clientX >= r.left && clientX <= r.right) {
+      return { col, rect: r };
+    }
+  }
+  return null;
+}
+
+function cleanupCalInteract() {
+  if (!CAL_INTERACT) return;
+  if (CAL_INTERACT.sourceEl) {
+    CAL_INTERACT.sourceEl.classList.remove('is-dragging-source');
+    CAL_INTERACT.sourceEl.classList.remove('is-resizing');
+  }
+  if (CAL_INTERACT.ghostEl && CAL_INTERACT.ghostEl.parentNode) {
+    CAL_INTERACT.ghostEl.parentNode.removeChild(CAL_INTERACT.ghostEl);
+  }
+  if (CAL_INTERACT.badgeEl && CAL_INTERACT.badgeEl.parentNode) {
+    CAL_INTERACT.badgeEl.parentNode.removeChild(CAL_INTERACT.badgeEl);
+  }
+  CAL_INTERACT = null;
+}
+
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (UI.tab !== 'plan' || UI.editModal || UI.progressModalTaskId) return;
+  if (e.target.closest('button') || e.target.closest('input') || e.target.closest('select')) return;
+
+  // Fall 0: Resize-Handle (unterer oder oberer Rand von Lernblock, Event oder Freizeitblock)
+  const resizeHandle = e.target.closest('.cal-resize-handle');
+  if (resizeHandle) {
+    const blockEl = resizeHandle.closest('.cal-block');
+    const colEl = blockEl ? blockEl.closest('.cal-day-col') : null;
+    if (blockEl && colEl) {
+      e.preventDefault();
+      e.stopPropagation();
+      const dir = resizeHandle.dataset.resizeDir === 'top' ? 'top' : 'bottom';
+      const origStartMin = Number(blockEl.dataset.start);
+      const origEndMin = Number(blockEl.dataset.end);
+      blockEl.classList.add('is-resizing');
+
+      const badge = document.createElement('div');
+      badge.className = 'cal-resize-badge';
+      badge.textContent = `${minToTime(origStartMin)} – ${minToTime(origEndMin)} (${origEndMin - origStartMin}m)`;
+      blockEl.appendChild(badge);
+
+      CAL_INTERACT = {
+        mode: 'resize',
+        pointerId: e.pointerId,
+        dir,
+        blockType: blockEl.dataset.blockType,
+        sourceEl: blockEl,
+        colEl,
+        dateStr: blockEl.dataset.date,
+        taskId: blockEl.dataset.taskId || '',
+        eventId: blockEl.dataset.eventId || '',
+        fbId: blockEl.dataset.fbid || '',
+        isPinned: blockEl.dataset.isPinned === '1',
+        title: blockEl.dataset.title || '',
+        origStartMin,
+        origEndMin,
+        newStartMin: origStartMin,
+        newEndMin: origEndMin,
+        badgeEl: badge
+      };
+      return;
+    }
+  }
+
+  // Fall 1: Lernblock (Study) -> Klick öffnet Detail-Modal, Ziehen verschiebt & pinnt gesamte Aufgabe ab dort an (15-Min.-Takt)
+  const studyEl = e.target.closest('.cal-block.type-study');
+  if (studyEl) {
+    const rect = studyEl.getBoundingClientRect();
+    CAL_INTERACT = {
+      mode: 'study-pending',
+      pointerId: e.pointerId,
+      sourceEl: studyEl,
+      taskId: studyEl.dataset.taskId,
+      origDate: studyEl.dataset.date,
+      origStartMin: Number(studyEl.dataset.start),
+      origEndMin: Number(studyEl.dataset.end),
+      durationMin: Math.max(15, Number(studyEl.dataset.dur) || 60),
+      title: studyEl.dataset.title || '',
+      color: studyEl.dataset.color || '#3b82f6',
+      startX: e.clientX,
+      startY: e.clientY,
+      grabOffsetY: e.clientY - rect.top,
+      targetDate: studyEl.dataset.date,
+      targetStartMin: Number(studyEl.dataset.start),
+      ghostEl: null
+    };
+    return;
+  }
+
+  // Fall 2: Leerer Bereich in einer Tagesspalte -> Klick (60 Min.) oder Ziehen öffnet „Neu erstellen“-Modal
+  if (e.target.closest('.cal-block')) return;
+  const colEl = e.target.closest('.cal-day-col');
+  if (!colEl) return;
+
+  const colRect = colEl.getBoundingClientRect();
+  const relY = e.clientY - colRect.top;
+  const rawMin = CAL_START_MIN + relY / CAL_PX_PER_MIN;
+  const anchorMin = Math.max(CAL_START_MIN, Math.min(CAL_END_MIN - 15, Math.floor(rawMin / 15) * 15));
+
+  CAL_INTERACT = {
+    mode: 'create-pending',
+    pointerId: e.pointerId,
+    dateStr: colEl.dataset.calDate,
+    colEl,
+    colRect,
+    startX: e.clientX,
+    startY: e.clientY,
+    anchorMin,
+    curStartMin: anchorMin,
+    curEndMin: Math.min(CAL_END_MIN, anchorMin + 60),
+    ghostEl: null
+  };
+});
+
+document.addEventListener('pointermove', e => {
+  if (!CAL_INTERACT || e.pointerId !== CAL_INTERACT.pointerId) return;
+
+  // 0. Block-Resize (15-Minuten-Takt, Mindestdauer 15 Min.)
+  if (CAL_INTERACT.mode === 'resize') {
+    e.preventDefault();
+    const rect = CAL_INTERACT.colEl.getBoundingClientRect();
+    const rawMin = CAL_START_MIN + (e.clientY - rect.top) / CAL_PX_PER_MIN;
+    const snapped = snapTo15(rawMin);
+
+    let newStart = CAL_INTERACT.origStartMin;
+    let newEnd = CAL_INTERACT.origEndMin;
+
+    if (CAL_INTERACT.dir === 'bottom') {
+      newEnd = Math.max(CAL_INTERACT.origStartMin + 15, Math.min(CAL_END_MIN, snapped));
+    } else {
+      newStart = Math.min(CAL_INTERACT.origEndMin - 15, Math.max(CAL_START_MIN, snapped));
+    }
+
+    CAL_INTERACT.newStartMin = newStart;
+    CAL_INTERACT.newEndMin = newEnd;
+
+    const topPx = (newStart - CAL_START_MIN) * CAL_PX_PER_MIN;
+    const heightPx = Math.max(15, (newEnd - newStart) * CAL_PX_PER_MIN);
+    CAL_INTERACT.sourceEl.style.top = `${topPx}px`;
+    CAL_INTERACT.sourceEl.style.height = `${heightPx}px`;
+    CAL_INTERACT.sourceEl.classList.toggle('is-compact', heightPx < 30);
+
+    if (CAL_INTERACT.badgeEl) {
+      CAL_INTERACT.badgeEl.textContent = `${minToTime(newStart)} – ${minToTime(newEnd)} (${newEnd - newStart}m)`;
+    }
+    return;
+  }
+
+  // A. Lernblock ziehen
+  if (CAL_INTERACT.mode === 'study-pending' || CAL_INTERACT.mode === 'study-drag') {
+    const dist = Math.hypot(e.clientX - CAL_INTERACT.startX, e.clientY - CAL_INTERACT.startY);
+    if (CAL_INTERACT.mode === 'study-pending') {
+      if (dist < 6) return;
+      CAL_INTERACT.mode = 'study-drag';
+      CAL_INTERACT.sourceEl.classList.add('is-dragging-source');
+      const ghost = document.createElement('div');
+      ghost.className = 'cal-drag-ghost';
+      ghost.style.setProperty('--sl-c', CAL_INTERACT.color);
+      ghost.innerHTML = `<span class="cal-drag-ghost-time"></span><span class="cal-drag-ghost-title">${icon('pin', 11)} ${esc(CAL_INTERACT.title)}</span>`;
+      CAL_INTERACT.ghostEl = ghost;
+    }
+
+    e.preventDefault();
+    const hit = findDayColAtX(e.clientX);
+    if (!hit) return;
+
+    const { col, rect } = hit;
+    const rawStart = CAL_START_MIN + (e.clientY - rect.top - CAL_INTERACT.grabOffsetY) / CAL_PX_PER_MIN;
+    const maxStart = CAL_END_MIN - CAL_INTERACT.durationMin;
+    const snapped = Math.max(CAL_START_MIN, Math.min(maxStart, snapTo15(rawStart)));
+
+    CAL_INTERACT.targetDate = col.dataset.calDate;
+    CAL_INTERACT.targetStartMin = snapped;
+
+    const ghost = CAL_INTERACT.ghostEl;
+    if (ghost.parentNode !== col) {
+      col.appendChild(ghost);
+    }
+    ghost.style.top = `${(snapped - CAL_START_MIN) * CAL_PX_PER_MIN}px`;
+    ghost.style.height = `${Math.max(20, CAL_INTERACT.durationMin * CAL_PX_PER_MIN)}px`;
+    ghost.querySelector('.cal-drag-ghost-time').textContent =
+      `${minToTime(snapped)} – ${minToTime(snapped + CAL_INTERACT.durationMin)}`;
+    return;
+  }
+
+  // B. Leeren Bereich ziehen zum Neu-Erstellen
+  if (CAL_INTERACT.mode === 'create-pending' || CAL_INTERACT.mode === 'create-drag') {
+    const dy = Math.abs(e.clientY - CAL_INTERACT.startY);
+    const dx = Math.abs(e.clientX - CAL_INTERACT.startX);
+
+    if (CAL_INTERACT.mode === 'create-pending') {
+      // Auf Touch: horizontales Wischen als Scrollen behandeln
+      if (e.pointerType !== 'mouse' && dx > 12) {
+        cleanupCalInteract();
+        return;
+      }
+      if (dy < 8) return;
+      CAL_INTERACT.mode = 'create-drag';
+      const ghost = document.createElement('div');
+      ghost.className = 'cal-create-ghost';
+      CAL_INTERACT.colEl.appendChild(ghost);
+      CAL_INTERACT.ghostEl = ghost;
+    }
+
+    e.preventDefault();
+    const rect = CAL_INTERACT.colEl.getBoundingClientRect();
+    const rawMin = CAL_START_MIN + (e.clientY - rect.top) / CAL_PX_PER_MIN;
+    const curMin = Math.max(CAL_START_MIN, Math.min(CAL_END_MIN, snapTo15(rawMin)));
+
+    let sMin, eMin;
+    if (curMin >= CAL_INTERACT.anchorMin) {
+      sMin = CAL_INTERACT.anchorMin;
+      eMin = Math.min(CAL_END_MIN, Math.max(sMin + 15, curMin));
+    } else {
+      sMin = Math.max(CAL_START_MIN, curMin);
+      eMin = Math.min(CAL_END_MIN, Math.max(sMin + 15, CAL_INTERACT.anchorMin + 15));
+    }
+
+    CAL_INTERACT.curStartMin = sMin;
+    CAL_INTERACT.curEndMin = eMin;
+
+    const ghost = CAL_INTERACT.ghostEl;
+    ghost.style.top = `${(sMin - CAL_START_MIN) * CAL_PX_PER_MIN}px`;
+    ghost.style.height = `${Math.max(15, (eMin - sMin) * CAL_PX_PER_MIN)}px`;
+    ghost.textContent = `${minToTime(sMin)} – ${minToTime(eMin)}`;
+  }
+});
+
+document.addEventListener('pointerup', e => {
+  if (!CAL_INTERACT || e.pointerId !== CAL_INTERACT.pointerId) return;
+  const st = CAL_INTERACT;
+  cleanupCalInteract();
+
+  if (st.mode === 'resize') {
+    // Verhindern, dass das anschließende click-Event das Detail-Modal öffnet
+    SUPPRESS_NEXT_CLICK = true;
+    setTimeout(() => { SUPPRESS_NEXT_CLICK = false; }, 140);
+
+    const changed = (st.newStartMin !== st.origStartMin || st.newEndMin !== st.origEndMin);
+    if (!changed) {
+      render();
+      return;
+    }
+
+    const origDur = st.origEndMin - st.origStartMin;
+    const newDur = Math.max(15, st.newEndMin - st.newStartMin);
+    const delta = newDur - origDur;
+
+    if (st.blockType === 'study') {
+      const task = S.tasks.find(x => x.id === st.taskId);
+      if (task) {
+        task.remainingMinutes = Math.max(15, (Number(task.remainingMinutes) || origDur) + delta);
+        task.totalMinutes = Math.max(Number(task.totalMinutes) || 0, (Number(task.workedMinutes) || 0) + task.remainingMinutes);
+        const maxBlock = Number(S.settings.maxBlockMin) || 60;
+        if (st.dir === 'top' || st.isPinned || newDur !== maxBlock) {
+          task.pinnedSlot = { dateStr: st.dateStr, startMin: st.newStartMin };
+          task.pinnedDurationMin = newDur;
+          task.notBefore = st.dateStr;
+          task.notBeforeMin = st.newStartMin;
+        }
+        saveState();
+        render();
+        showToast(t('toastTaskResized', { title: task.title, dur: formatDuration(newDur), rem: formatDuration(task.remainingMinutes) }));
+      }
+      return;
+    }
+
+    if (st.blockType === 'event') {
+      const ev = S.events.find(x => x.id === st.eventId);
+      if (ev) {
+        ev.start = minToTime(st.newStartMin);
+        ev.end = minToTime(st.newEndMin);
+        saveState();
+        render();
+        showToast(t('toastEventResized', { title: ev.title, start: ev.start, end: ev.end }));
+      }
+      return;
+    }
+
+    if (st.blockType === 'freeblock') {
+      const dOvr = getDayOverride(st.dateStr);
+      const fb = dOvr.freeBlocks.find(x => x.id === st.fbId);
+      if (fb) {
+        fb.startMin = st.newStartMin;
+        fb.endMin = st.newEndMin;
+        saveState();
+        render();
+        showToast(t('toastFreeResized', { start: minToTime(fb.startMin), end: minToTime(fb.endMin) }));
+      }
+      return;
+    }
+    return;
+  }
+
+  if (st.mode === 'study-pending') {
+    UI.selectedDayStr = st.origDate;
+    UI.editModal = {
+      type: 'task',
+      id: st.taskId,
+      dateStr: st.origDate,
+      startMin: st.origStartMin,
+      endMin: st.origEndMin,
+      durationMin: st.durationMin
+    };
+    render();
+    return;
+  }
+
+  if (st.mode === 'study-drag') {
+    const task = S.tasks.find(x => x.id === st.taskId);
+    if (task && st.targetDate) {
+      task.pinnedSlot = {
+        dateStr: st.targetDate,
+        startMin: st.targetStartMin
+      };
+      // Earliest start point for the entire task (prevents earlier blocks on multi-block tasks)
+      task.notBefore = st.targetDate;
+      task.notBeforeMin = st.targetStartMin;
+      UI.selectedDayStr = st.targetDate;
+      saveState();
+      render();
+      showToast(t('toastTaskDragged', { title: task.title, date: formatDateNice(st.targetDate), time: minToTime(st.targetStartMin) }));
+    }
+    return;
+  }
+
+  if (st.mode === 'create-pending' || st.mode === 'create-drag') {
+    const startMin = st.mode === 'create-pending' ? st.anchorMin : st.curStartMin;
+    const endMin = st.mode === 'create-pending'
+      ? Math.min(CAL_END_MIN, st.anchorMin + 60)
+      : Math.max(startMin + 15, st.curEndMin);
+
+    UI.selectedDayStr = st.dateStr;
+    UI.editModal = {
+      type: 'create',
+      createTab: S.subjects.length > 0 ? 'task' : 'event',
+      dateStr: st.dateStr,
+      startMin,
+      endMin
+    };
+    render();
+  }
+});
+
+document.addEventListener('pointercancel', () => {
+  cleanupCalInteract();
+});
+
+// Rote Aktuelle-Uhrzeit-Linie jede Minute sanft aktualisieren
+setInterval(() => {
+  const line = document.getElementById('cal-now-line');
+  if (!line) return;
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  if (nowMin >= CAL_START_MIN && nowMin <= CAL_END_MIN) {
+    line.style.display = '';
+    line.style.top = `${(nowMin - CAL_START_MIN) * CAL_PX_PER_MIN}px`;
+  } else {
+    line.style.display = 'none';
+  }
+}, 60000);
 
 // Initialer Start
 render();
